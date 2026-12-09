@@ -650,19 +650,14 @@ function descargarCalendario() {
   for (const p of g.partidos) {
     if ((p.local !== yo && p.visit !== yo) || esDescanso(p) || !p.fecha) continue;
     const casa = p.local === yo, rival = casa ? p.visit : p.local;
-    const jugado = p.sl !== null;
-    let titulo = `🏐 ${casa ? "En casa" : "Fuera"} vs ${rival}`;
-    if (jugado) {
-      const mis = casa ? p.sl : p.sv, sus = casa ? p.sv : p.sl;
-      titulo += ` (${mis > sus ? "ganado" : "perdido"} ${mis}-${sus})`;
-    }
+    // Todos los eventos iguales: el título solo dice que hay partido; el rival y lo demás van en la descripción.
+    const titulo = "🏐 Partido" + (fav && fav.nombre ? " · " + fav.nombre : " de vóley");
     const desc = [
-      `${p.local} – ${p.visit}`,
-      jugado ? `Resultado: ${p.sl}-${p.sv}${p.parciales ? " (" + p.parciales + ")" : ""}` : "",
+      `Contra: ${rival}`,
+      casa ? "En casa" : "Fuera de casa",
+      sinHora(p) ? "Hora por confirmar" : null,
       `${nombreComp(c)} · ${nombreGrupo(g, c)}${p.jor ? " · Jornada " + p.jor : ""}`,
-      sinHora(p) ? "Hora por confirmar" : "",
-      web,
-    ].filter(Boolean).join("\n");
+    ].filter(x => x !== null).join("\n") + "\n\n" + web;
     // El identificador es fijo por partido: al volver a importar, el calendario actualiza en vez de duplicar.
     const uid = [c.slug, yo, p.jor, p.local, p.visit].map(x => norm(String(x)).replace(/[^a-z0-9]+/g, "-")).join("_") + "@voley-cv";
     L.push("BEGIN:VEVENT", "UID:" + uid, "DTSTAMP:" + ahora);
@@ -677,7 +672,9 @@ function descargarCalendario() {
     }
     L.push("SUMMARY:" + icsTexto(titulo), "DESCRIPTION:" + icsTexto(desc));
     if (p.campo) L.push("LOCATION:" + icsTexto(p.campo));
-    if (!jugado && !sinHora(p)) L.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsTexto(titulo), "TRIGGER:-PT2H", "END:VALARM");
+    // Aviso el día de antes: a la misma hora del partido o, si no tiene hora, a las 20:00 de la víspera.
+    L.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsTexto("Mañana: partido contra " + rival),
+           "TRIGGER:" + (sinHora(p) ? "-PT4H" : "-P1D"), "END:VALARM");
     L.push("END:VEVENT");
   }
   L.push("END:VCALENDAR");

@@ -35,7 +35,7 @@ h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .07em; color: 
 .campos { display: grid; gap: 10px; grid-template-columns: 1fr; }
 @media (min-width: 620px) { .campos { grid-template-columns: 1fr 1.4fr 1.4fr; } }
 label { display: block; font-size: .78rem; font-weight: 600; color: var(--suave); margin-bottom: 4px; }
-select, input[type=search] { width: 100%; font: inherit; color: var(--texto); background: var(--fondo);
+select, input[type=search], input[type=text] { width: 100%; font: inherit; color: var(--texto); background: var(--fondo);
   border: 1px solid var(--borde); border-radius: 10px; padding: 11px 12px; min-height: 46px; }
 select:disabled { opacity: .5; }
 select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
@@ -136,6 +136,16 @@ tr:last-child td { border-bottom: 0; }
   font: inherit; font-weight: 700; color: var(--acento); background: var(--acento-suave); border: 0; border-radius: 10px;
   padding: 12px; cursor: pointer; }
 .descargar small { font-weight: 400; color: var(--suave); }
+.fila-ics { display: flex; gap: 8px; margin-top: 14px; }
+.fila-ics .descargar { margin-top: 0; }
+.descargar.engranaje { width: auto; flex: none; padding: 12px 14px; font-size: 1.1rem; }
+.opc label { margin: 14px 0 4px; }
+.opc .casilla { display: flex; align-items: center; gap: 8px; font-size: .95rem; color: var(--texto); font-weight: 400; margin-top: 12px; }
+.opc .casilla input { width: 20px; height: 20px; }
+.opc .ejemplo { font-size: .82rem; color: var(--suave); margin: 6px 0 0; }
+.opc .botones { display: flex; gap: 8px; margin-top: 18px; }
+.opc .botones .boton { flex: 1; border: 0; font: inherit; font-weight: 700; cursor: pointer; }
+.opc .secundario { background: var(--fondo); color: var(--texto); border: 1px solid var(--borde) !important; }
 .conmuta { display: inline-flex; border: 1px solid var(--borde); border-radius: 999px; overflow: hidden; }
 .conmuta button { font: inherit; font-size: .8rem; padding: 6px 12px; border: 0; background: none; color: var(--suave); cursor: pointer; }
 .conmuta button[aria-pressed=true] { background: var(--acento); color: var(--sobre-acento); font-weight: 700; }
@@ -205,6 +215,28 @@ dialog li { margin-bottom: 8px; }
     <br><button type="button" class="enlace" id="b-logo">¿Quieres que salga el logo de tu equipo?</button>
   </footer>
 </main>
+
+<dialog id="d-ics" class="opc" aria-labelledby="t-ics">
+  <button type="button" class="icono cerrar-d" data-cerrar-d aria-label="Cerrar">✕</button>
+  <h3 id="t-ics">Opciones del calendario</h3>
+  <p>Se guardan para este equipo en este navegador.</p>
+  <label for="o-titulo">Título de los partidos</label>
+  <input type="text" id="o-titulo" maxlength="60" autocomplete="off">
+  <label class="casilla"><input type="checkbox" id="o-rival"> Añadir el rival al título</label>
+  <p class="ejemplo" id="o-ejemplo"></p>
+  <label for="o-aviso">Aviso</label>
+  <select id="o-aviso">
+    <option value="-P1D">El día antes</option>
+    <option value="-PT2H">2 horas antes</option>
+    <option value="-PT1H">1 hora antes</option>
+    <option value="">Sin aviso</option>
+  </select>
+  <label class="casilla"><input type="checkbox" id="o-jugados"> Incluir también los partidos ya jugados</label>
+  <div class="botones">
+    <button type="button" class="boton secundario" id="o-reset">Restablecer</button>
+    <button type="button" class="boton" id="o-bajar">📅 Descargar</button>
+  </div>
+</dialog>
 
 <dialog id="d-logo" aria-labelledby="t-logo">
   <button type="button" class="icono cerrar-d" data-cerrar-d aria-label="Cerrar">✕</button>
@@ -458,7 +490,8 @@ function pintar() {
     h += `<div class="proximo"><h2>Próximo partido</h2><span>No hay más partidos programados.</span></div>`;
   }
   if (mios.some(p => p.fecha && !esDescanso(p))) {
-    h += `<button type="button" class="descargar" data-ics>📅 Añadir sus partidos al calendario</button>`;
+    h += `<div class="fila-ics"><button type="button" class="descargar" data-ics>📅 Añadir sus partidos al calendario</button>
+      <button type="button" class="descargar engranaje" data-ics-opc title="Opciones del calendario" aria-label="Opciones del calendario">⚙️</button></div>`;
   }
   h += `</section>`;
 
@@ -631,13 +664,58 @@ function icsPlegar(linea) {
 const icsFecha = f => f.replace(/-/g, "");
 const icsHora = h => h.replace(":", "") + "00";
 
+// Opciones del calendario, guardadas por equipo en este navegador.
+const claveIcs = () => sel.c + "|" + sel.e;
+function tituloPorDefecto() {
+  const fav = favDe(sel.c, sel.e);
+  return "🏐 Partido" + (fav && fav.nombre ? " · " + fav.nombre : " de vóley");
+}
+function opcionesIcs() {
+  let todas = {};
+  try { todas = JSON.parse(localStorage.getItem("voley-ics")) || {}; } catch (_) {}
+  return Object.assign({ titulo: "", rival: false, aviso: "-P1D", jugados: true }, todas[claveIcs()]);
+}
+function guardarOpcionesIcs(o) {
+  try {
+    const todas = JSON.parse(localStorage.getItem("voley-ics") || "{}");
+    if (o) todas[claveIcs()] = o; else delete todas[claveIcs()];
+    localStorage.setItem("voley-ics", JSON.stringify(todas));
+  } catch (_) {}
+}
+function leerCartelIcs() {
+  return { titulo: $("o-titulo").value.trim(), rival: $("o-rival").checked, aviso: $("o-aviso").value, jugados: $("o-jugados").checked };
+}
+function ejemploIcs() {
+  const o = leerCartelIcs();
+  $("o-ejemplo").textContent = "Se verá así: " + (o.titulo || tituloPorDefecto()) + (o.rival ? " vs COLEGIO EJEMPLO" : "");
+}
+function abrirOpcionesIcs() {
+  const o = opcionesIcs();
+  $("o-titulo").placeholder = tituloPorDefecto();
+  $("o-titulo").value = o.titulo; $("o-rival").checked = o.rival; $("o-aviso").value = o.aviso; $("o-jugados").checked = o.jugados;
+  ejemploIcs();
+  $("d-ics").showModal();
+}
+["o-titulo", "o-rival"].forEach(id => $(id).addEventListener("input", ejemploIcs));
+$("o-reset").addEventListener("click", () => {
+  guardarOpcionesIcs(null);
+  abrirOpcionesIcs();
+});
+$("o-bajar").addEventListener("click", () => {
+  guardarOpcionesIcs(leerCartelIcs());
+  $("d-ics").close();
+  descargarCalendario();
+});
+$("d-ics").addEventListener("click", ev => {
+  if (ev.target.closest("[data-cerrar-d]") || ev.target === $("d-ics")) $("d-ics").close();
+});
+
 function descargarCalendario() {
   const c = datos.competiciones.find(x => x.slug === sel.c);
   const g = c && c.grupos[sel.g];
   if (!g) return;
-  const yo = sel.e, fav = favDe(sel.c, yo);
+  const yo = sel.e, fav = favDe(sel.c, yo), opc = opcionesIcs(), hoy = hoyISO();
   const ahora = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
-  const web = location.href.split("#")[0].split("?")[0] + "#" + new URLSearchParams({ c: sel.c, g: sel.g, e: yo });
   const L = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Voley CV//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     "X-WR-CALNAME:" + icsTexto("Vóley · " + (fav && fav.nombre || yo)), "X-WR-TIMEZONE:Europe/Madrid",
@@ -649,15 +727,12 @@ function descargarCalendario() {
   ];
   for (const p of g.partidos) {
     if ((p.local !== yo && p.visit !== yo) || esDescanso(p) || !p.fecha) continue;
+    if (!opc.jugados && (p.sl !== null || p.fecha < hoy)) continue;
     const casa = p.local === yo, rival = casa ? p.visit : p.local;
     // Todos los eventos iguales: el título solo dice que hay partido; el rival y lo demás van en la descripción.
-    const titulo = "🏐 Partido" + (fav && fav.nombre ? " · " + fav.nombre : " de vóley");
-    const desc = [
-      `Contra: ${rival}`,
-      casa ? "En casa" : "Fuera de casa",
-      sinHora(p) ? "Hora por confirmar" : null,
-      `${nombreComp(c)} · ${nombreGrupo(g, c)}${p.jor ? " · Jornada " + p.jor : ""}`,
-    ].filter(x => x !== null).join("\n") + "\n\n" + web;
+    const titulo = (opc.titulo || tituloPorDefecto()) + (opc.rival ? " vs " + rival : "");
+    const desc = [`Contra: ${rival}`, casa ? "En casa" : "Fuera de casa", sinHora(p) ? "Hora por confirmar" : null, titulo_(yo)]
+      .filter(Boolean).join("\n");
     // El identificador es fijo por partido: al volver a importar, el calendario actualiza en vez de duplicar.
     const uid = [c.slug, yo, p.jor, p.local, p.visit].map(x => norm(String(x)).replace(/[^a-z0-9]+/g, "-")).join("_") + "@voley-cv";
     L.push("BEGIN:VEVENT", "UID:" + uid, "DTSTAMP:" + ahora);
@@ -672,9 +747,13 @@ function descargarCalendario() {
     }
     L.push("SUMMARY:" + icsTexto(titulo), "DESCRIPTION:" + icsTexto(desc));
     if (p.campo) L.push("LOCATION:" + icsTexto(p.campo));
-    // Aviso el día de antes: a la misma hora del partido o, si no tiene hora, a las 20:00 de la víspera.
-    L.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsTexto("Mañana: partido contra " + rival),
-           "TRIGGER:" + (sinHora(p) ? "-PT4H" : "-P1D"), "END:VALARM");
+    // Aviso: sin hora conocida, siempre a las 20:00 de la víspera (4 h antes del inicio del día).
+    if (opc.aviso) {
+      const vispera = opc.aviso === "-P1D" || sinHora(p);
+      L.push("BEGIN:VALARM", "ACTION:DISPLAY",
+             "DESCRIPTION:" + icsTexto((vispera ? "Mañana: partido contra " : "Partido contra ") + rival + (sinHora(p) ? "" : " a las " + p.hora)),
+             "TRIGGER:" + (sinHora(p) ? "-PT4H" : opc.aviso), "END:VALARM");
+    }
     L.push("END:VEVENT");
   }
   L.push("END:VCALENDAR");
@@ -686,6 +765,7 @@ function descargarCalendario() {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 const sinHora = p => !p.hora || p.hora === "00:00";
+const titulo_ = s => titulo(s);
 
 function abrirPanel(cual) {
   document.body.classList.remove("ver-buscar", "ver-favs");
@@ -732,6 +812,7 @@ $("res").addEventListener("click", ev => {
 cont.addEventListener("click", ev => {
   if (ev.target.closest("[data-estrella]")) { alternarFav(); return; }
   if (ev.target.closest("[data-ics]")) { descargarCalendario(); return; }
+  if (ev.target.closest("[data-ics-opc]")) { abrirOpcionesIcs(); return; }
   if (ev.target.closest("[data-renombrar]")) { renombrar(favDe(sel.c, sel.e)); return; }
   const b = ev.target.closest("[data-ver]");
   if (b) { verTodo = b.dataset.ver === "1"; pintar(); return; }

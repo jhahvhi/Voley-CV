@@ -132,6 +132,10 @@ tr:last-child td { border-bottom: 0; }
 /* Calendario */
 .cab-cal { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
 .cab-cal h2 { margin: 0; }
+.descargar { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 14px;
+  font: inherit; font-weight: 700; color: var(--acento); background: var(--acento-suave); border: 0; border-radius: 10px;
+  padding: 12px; cursor: pointer; }
+.descargar small { font-weight: 400; color: var(--suave); }
 .conmuta { display: inline-flex; border: 1px solid var(--borde); border-radius: 999px; overflow: hidden; }
 .conmuta button { font: inherit; font-size: .8rem; padding: 6px 12px; border: 0; background: none; color: var(--suave); cursor: pointer; }
 .conmuta button[aria-pressed=true] { background: var(--acento); color: var(--sobre-acento); font-weight: 700; }
@@ -453,6 +457,9 @@ function pintar() {
   } else if (mios.length) {
     h += `<div class="proximo"><h2>Próximo partido</h2><span>No hay más partidos programados.</span></div>`;
   }
+  if (mios.some(p => p.fecha && !esDescanso(p))) {
+    h += `<button type="button" class="descargar" data-ics>📅 Añadir sus partidos al calendario</button>`;
+  }
   h += `</section>`;
 
   if (g.clasificacion.length) {
@@ -605,6 +612,84 @@ $("d-logo").addEventListener("click", ev => {
   if (ev.target.closest("[data-cerrar-d]") || ev.target === $("d-logo")) $("d-logo").close();
 });
 
+// --- Calendario .ics con los partidos del equipo (Google Calendar, iPhone, Outlook...) ---
+const icsTexto = s => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+// Las líneas de un .ics no pueden pasar de 75 bytes: las largas se parten y siguen tras un espacio.
+function icsPlegar(linea) {
+  const bytes = new TextEncoder().encode(linea);
+  if (bytes.length <= 75) return linea;
+  const partes = [];
+  let actual = "", tam = 0;
+  for (const ch of linea) {
+    const n = new TextEncoder().encode(ch).length;
+    if (tam + n > (partes.length ? 74 : 75)) { partes.push(actual); actual = ""; tam = 0; }
+    actual += ch; tam += n;
+  }
+  partes.push(actual);
+  return partes.join("\r\n ");
+}
+const icsFecha = f => f.replace(/-/g, "");
+const icsHora = h => h.replace(":", "") + "00";
+
+function descargarCalendario() {
+  const c = datos.competiciones.find(x => x.slug === sel.c);
+  const g = c && c.grupos[sel.g];
+  if (!g) return;
+  const yo = sel.e, fav = favDe(sel.c, yo);
+  const ahora = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const web = location.href.split("#")[0].split("?")[0] + "#" + new URLSearchParams({ c: sel.c, g: sel.g, e: yo });
+  const L = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Voley CV//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "X-WR-CALNAME:" + icsTexto("Vóley · " + (fav && fav.nombre || yo)), "X-WR-TIMEZONE:Europe/Madrid",
+    // Zona horaria de España peninsular, con cambio de hora en marzo y octubre.
+    "BEGIN:VTIMEZONE", "TZID:Europe/Madrid",
+    "BEGIN:DAYLIGHT", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0200", "TZNAME:CEST", "DTSTART:19700329T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "END:DAYLIGHT",
+    "BEGIN:STANDARD", "TZOFFSETFROM:+0200", "TZOFFSETTO:+0100", "TZNAME:CET", "DTSTART:19701025T030000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "END:STANDARD",
+    "END:VTIMEZONE",
+  ];
+  for (const p of g.partidos) {
+    if ((p.local !== yo && p.visit !== yo) || esDescanso(p) || !p.fecha) continue;
+    const casa = p.local === yo, rival = casa ? p.visit : p.local;
+    const jugado = p.sl !== null;
+    let titulo = `🏐 ${casa ? "En casa" : "Fuera"} vs ${rival}`;
+    if (jugado) {
+      const mis = casa ? p.sl : p.sv, sus = casa ? p.sv : p.sl;
+      titulo += ` (${mis > sus ? "ganado" : "perdido"} ${mis}-${sus})`;
+    }
+    const desc = [
+      `${p.local} – ${p.visit}`,
+      jugado ? `Resultado: ${p.sl}-${p.sv}${p.parciales ? " (" + p.parciales + ")" : ""}` : "",
+      `${nombreComp(c)} · ${nombreGrupo(g, c)}${p.jor ? " · Jornada " + p.jor : ""}`,
+      sinHora(p) ? "Hora por confirmar" : "",
+      web,
+    ].filter(Boolean).join("\n");
+    // El identificador es fijo por partido: al volver a importar, el calendario actualiza en vez de duplicar.
+    const uid = [c.slug, yo, p.jor, p.local, p.visit].map(x => norm(String(x)).replace(/[^a-z0-9]+/g, "-")).join("_") + "@voley-cv";
+    L.push("BEGIN:VEVENT", "UID:" + uid, "DTSTAMP:" + ahora);
+    if (sinHora(p)) {
+      const sig = new Date(p.fecha + "T12:00:00Z"); sig.setUTCDate(sig.getUTCDate() + 1);
+      L.push("DTSTART;VALUE=DATE:" + icsFecha(p.fecha), "DTEND;VALUE=DATE:" + icsFecha(sig.toISOString().slice(0, 10)));
+    } else {
+      // Duración aproximada de un partido: 2 horas.
+      const [hh, mm] = p.hora.split(":").map(Number), fin = `${String(Math.min(hh + 2, 23)).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+      L.push("DTSTART;TZID=Europe/Madrid:" + icsFecha(p.fecha) + "T" + icsHora(p.hora),
+             "DTEND;TZID=Europe/Madrid:" + icsFecha(p.fecha) + "T" + icsHora(fin));
+    }
+    L.push("SUMMARY:" + icsTexto(titulo), "DESCRIPTION:" + icsTexto(desc));
+    if (p.campo) L.push("LOCATION:" + icsTexto(p.campo));
+    if (!jugado && !sinHora(p)) L.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsTexto(titulo), "TRIGGER:-PT2H", "END:VALARM");
+    L.push("END:VEVENT");
+  }
+  L.push("END:VCALENDAR");
+  const ics = L.map(icsPlegar).join("\r\n") + "\r\n";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+  a.download = "voley-" + norm(fav && fav.nombre || yo).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".ics";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+const sinHora = p => !p.hora || p.hora === "00:00";
+
 function abrirPanel(cual) {
   document.body.classList.remove("ver-buscar", "ver-favs");
   document.body.classList.add("ver-" + cual);
@@ -649,6 +734,7 @@ $("res").addEventListener("click", ev => {
 });
 cont.addEventListener("click", ev => {
   if (ev.target.closest("[data-estrella]")) { alternarFav(); return; }
+  if (ev.target.closest("[data-ics]")) { descargarCalendario(); return; }
   if (ev.target.closest("[data-renombrar]")) { renombrar(favDe(sel.c, sel.e)); return; }
   const b = ev.target.closest("[data-ver]");
   if (b) { verTodo = b.dataset.ver === "1"; pintar(); return; }

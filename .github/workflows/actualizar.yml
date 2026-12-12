@@ -2,8 +2,10 @@ name: Actualizar datos
 
 on:
   schedule:
-    # Cada 2 horas de día (hora UTC). En fin de semana los resultados van entrando.
-    - cron: "17 6-22/2 * * *"
+    # Cada media hora de 7:00 a 0:00 (hora española; el cron va en UTC). GitHub se salta muchas
+    # ejecuciones programadas cuando va cargado, así que se pide a menudo para que alguna entre.
+    # Solo se hace commit si los datos han cambiado.
+    - cron: "7,37 6-22 * * *"
   workflow_dispatch:
 
 permissions:

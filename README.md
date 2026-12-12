@@ -6,7 +6,7 @@ Comunidad Valenciana (fvbcv.com): puesto, clasificación del grupo y calendario.
 - `index.html` — toda la página (sin dependencias). Lee `data/data.json`.
 - `scraper/scrape.py` — descarga los datos de fvbcv.com y genera `data/data.json`.
   Una petición por competición (vista "calendario" de la federación).
-- `.github/workflows/actualizar.yml` — ejecuta el extractor cada 2 horas y
+- `.github/workflows/actualizar.yml` — ejecuta el extractor cada media hora durante el día y
   guarda el JSON si ha cambiado.
 
 ## Probar en local

@@ -12,12 +12,14 @@
   --fondo: #f3f5f9; --tarjeta: #fff; --texto: #131a26; --suave: #5b6676; --borde: #dde2ea;
   --acento: #1d4ed8; --acento-suave: #e4ecff; --sobre-acento: #fff;
   --gana: #15803d; --gana-suave: #dcfce7; --pierde: #b91c1c; --pierde-suave: #fee2e2;
+  --oro: #c9971c; --oro-suave: #fdf3d7; --oro-texto: #7a5800;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --fondo: #0e131b; --tarjeta: #171e2a; --texto: #e8ecf3; --suave: #98a3b5; --borde: #2a3445;
     --acento: #7aa2ff; --acento-suave: #1c2a4d; --sobre-acento: #0b1220;
     --gana: #4ade80; --gana-suave: #12301f; --pierde: #f87171; --pierde-suave: #3a1717;
+    --oro: #e2b33c; --oro-suave: #3a2f12; --oro-texto: #f3cd6b;
   }
 }
 * { box-sizing: border-box; }
@@ -103,6 +105,16 @@ body.ver-buscar .resultados { max-height: none; }
   display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
 .puesto b { font-size: 2.3rem; font-weight: 800; }
 .puesto span { font-size: .75rem; margin-top: 4px; opacity: .9; }
+/* Podio: el círculo del puesto se vuelve de oro, plata o bronce, y el líder lleva las tarjetas con borde dorado */
+.puesto.oro { background: linear-gradient(135deg, #fbe08a, #d4a017 70%); color: #3b2a00; box-shadow: 0 0 0 3px var(--oro-suave); }
+.puesto.plata { background: linear-gradient(135deg, #eef1f5, #9aa3ae 75%); color: #1f2933; }
+.puesto.bronce { background: linear-gradient(135deg, #f0bd8a, #a8652a 75%); color: #2b1606; }
+#contenido.lider > .tarjeta { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro), 0 6px 22px -10px var(--oro); }
+.logros { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.logro { font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 2px 9px; background: var(--oro-suave); color: var(--oro-texto); }
+.invicto { display: inline-block; flex: none; font-size: .66rem; font-weight: 700; border-radius: 999px; padding: 1px 6px; margin-left: 6px;
+  background: var(--gana-suave); color: var(--gana); white-space: nowrap; }
+td.medalla { font-size: 1.15rem; padding-left: 2px; padding-right: 2px; }
 .resumen h3 { display: flex; align-items: center; margin: 0 0 4px; font-size: 1.2rem; line-height: 1.2; overflow-wrap: anywhere; }
 .resumen p { margin: 0; color: var(--suave); font-size: .9rem; }
 .cifras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; text-align: center; }
@@ -404,7 +416,7 @@ function pintarFavs() {
     return `<div class="fav ${sel.c === f.c && sel.e === f.e ? "activo" : ""}">
       <button type="button" class="ir" data-fav="${i}">${logo(g && escudosDe(g)[f.e], f.e)}
         <span><b>${esc(f.nombre || f.e)}</b><small>${f.nombre ? esc(f.e) + " · " : ""}${esc(donde)}</small></span></button>
-      ${fila ? `<span class="pos" title="Puesto en la clasificación">${fila.pos}º</span>` : ""}
+      ${fila ? `<span class="pos" title="Puesto en la clasificación: ${fila.pos}º">${medalla(fila) || fila.pos + "º"}</span>` : ""}
       <button type="button" class="icono" data-nombre="${i}" title="Cambiar el nombre" aria-label="Cambiar el nombre de ${esc(f.nombre || f.e)}">✏️</button>
       <button type="button" class="icono" data-quitar="${i}" title="Quitar de mis equipos" aria-label="Quitar ${esc(f.nombre || f.e)} de mis equipos">✕</button>
     </div>`;
@@ -456,10 +468,16 @@ function elegir(slug, g, e, guardar = true) {
   return true;
 }
 
+// Podio e invictos: solo cuentan cuando el equipo ya ha jugado algún partido.
+const MEDALLAS = { 1: "🥇", 2: "🥈", 3: "🥉" };
+const medalla = r => r && r.pj > 0 ? MEDALLAS[r.pos] || "" : "";
+const invicto = r => !!r && r.pj > 0 && r.pp1 + r.pp0 === 0;
+
 function pintar() {
   const c = datos.competiciones.find(x => x.slug === sel.c);
   const g = c && c.grupos[sel.g];
   document.body.classList.toggle("en-equipo", !!(g && sel.e));
+  cont.classList.remove("lider");
   if (!g || !sel.e) { cont.innerHTML = ""; return; }
   const yo = sel.e, hoy = hoyISO(), esc_ = escudosDe(g), fav = favDe(sel.c, yo);
   const fila = g.clasificacion.find(r => r.equipo === yo);
@@ -468,8 +486,12 @@ function pintar() {
   const prox = mios.find(p => p.sl === null && !esDescanso(p) && p.fecha >= hoy);
 
   let h = `<section class="tarjeta"><div class="resumen">`;
-  if (fila) h += `<div class="puesto"><b>${fila.pos}º</b><span>de ${g.clasificacion.length}</span></div>`;
+  const podio = fila && fila.pj > 0 ? ["", "oro", "plata", "bronce"][fila.pos] || "" : "";
+  cont.classList.toggle("lider", podio === "oro");
+  if (fila) h += `<div class="puesto ${podio}"><b>${fila.pos}º</b><span>de ${g.clasificacion.length}</span></div>`;
+  const logros = [podio === "oro" ? "🏆 Va primero" : "", invicto(fila) ? "🛡️ Invicto" : ""].filter(Boolean);
   h += `<div><h3>${logo(esc_[yo], yo, true)}<span>${esc(fav && fav.nombre || yo)}</span></h3><p>${fav && fav.nombre ? esc(yo) + "<br>" : ""}${esc(nombreComp(c))}<br>${esc(nombreGrupo(g, c))}${c.temporada ? " · temporada " + esc(c.temporada) : ""}</p>
+    ${logros.length ? `<div class="logros">${logros.map(x => `<span class="logro">${x}</span>`).join("")}</div>` : ""}
     ${fav ? `<button type="button" class="renombrar" data-renombrar>${fav.nombre ? "Cambiar el nombre" : "Ponerle un nombre"}</button>` : ""}</div>
     <button type="button" class="icono estrella" data-estrella aria-pressed="${!!fav}" title="${fav ? "Quitar de mis equipos" : "Guardar en mis equipos"}"
       aria-label="${fav ? "Quitar de mis equipos" : "Guardar en mis equipos"}">${fav ? "★" : "☆"}</button></div>`;
@@ -500,10 +522,12 @@ function pintar() {
       <thead><tr><th></th><th class="eq">Equipo</th><th title="Partidos jugados">PJ</th><th title="Ganados">G</th><th title="Perdidos">P</th>
       <th title="Sets a favor y en contra">Sets</th><th class="extra" title="Puntos de juego a favor y en contra">Tantos</th><th title="Puntos">Pts</th></tr></thead><tbody>`;
     for (const r of g.clasificacion) {
-      h += `<tr data-eq="${esc(r.equipo)}" class="${r.equipo === yo ? "mio" : ""}"><td>${r.pos}</td><td class="eq"><div>${logo(r.escudo, r.equipo)}<span>${esc(r.equipo)}</span></div></td>
+      const m = medalla(r);
+      h += `<tr data-eq="${esc(r.equipo)}" class="${r.equipo === yo ? "mio" : ""}">${m ? `<td class="medalla" title="${r.pos}º">${m}</td>` : `<td>${r.pos}</td>`}
+        <td class="eq"><div>${logo(r.escudo, r.equipo)}<span>${esc(r.equipo)}${invicto(r) ? `<span class="invicto" title="Aún no ha perdido ningún partido">🛡️ invicto</span>` : ""}</span></div></td>
         <td>${r.pj}</td><td>${r.pg3 + r.pg2}</td><td>${r.pp1 + r.pp0}</td><td>${r.sf}-${r.sc}</td><td class="extra">${r.pf}-${r.pc}</td><td class="pts">${r.pts}</td></tr>`;
     }
-    h += `</tbody></table></div><p class="leyenda">Ganar 3-0 o 3-1 da 3 puntos; ganar 3-2 da 2; perder 2-3 da 1. Toca un equipo para ver el suyo.</p></section>`;
+    h += `</tbody></table></div><p class="leyenda">Ganar 3-0 o 3-1 da 3 puntos; ganar 3-2 da 2; perder 2-3 da 1. ${g.clasificacion.some(invicto) ? " 🛡️ Invicto: aún no ha perdido ningún partido." : ""} Toca un equipo para ver el suyo.</p></section>`;
   }
 
   h += `<section class="tarjeta"><div class="cab-cal"><h2>Partidos</h2><div class="conmuta">

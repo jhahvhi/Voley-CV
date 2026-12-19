@@ -22,6 +22,22 @@
     --oro: #e2b33c; --oro-suave: #3a2f12; --oro-texto: #f3cd6b;
   }
 }
+/* Histórico: la misma página en tonos sepia y con marca de agua, para no confundirla con la normal */
+body.historico {
+  --fondo: #f1e7d3; --tarjeta: #fcf7ec; --texto: #33261a; --suave: #75614b; --borde: #dccdb1;
+  --acento: #8a4b16; --acento-suave: #f0e0c4; --sobre-acento: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  body.historico {
+    --fondo: #19130c; --tarjeta: #251c12; --texto: #f0e6d6; --suave: #b5a187; --borde: #43341f;
+    --acento: #e0a868; --acento-suave: #3d2c17; --sobre-acento: #1d1309;
+  }
+}
+#marca { display: none; }
+.historico #marca { display: block; position: fixed; inset: 0; z-index: 5; pointer-events: none; opacity: .07; background: var(--acento);
+  -webkit-mask: var(--marca) center / 380px 300px; mask: var(--marca) center / 380px 300px; }
+.solo-hist, .historico .solo-normal { display: none !important; }
+.historico .solo-hist { display: revert !important; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--fondo); color: var(--texto);
   font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -146,14 +162,8 @@ td.medalla { font-size: 1.15rem; padding-left: 2px; padding-right: 2px; }
   color: var(--suave); background: var(--tarjeta); border: 1px solid var(--borde); }
 .fases button[aria-pressed=true] { background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); }
 .fases small { display: block; font-weight: 400; font-size: .78rem; }
-.anios { display: flex; flex-wrap: wrap; gap: 8px; }
-.anios button[aria-pressed=true] { background: var(--acento) !important; color: var(--sobre-acento) !important; }
-.anios button { font: inherit; font-size: .88rem; font-weight: 700; color: var(--acento); background: var(--acento-suave); border: 0;
-  border-radius: 999px; padding: 8px 13px; cursor: pointer; }
-.pasada { background: var(--oro-suave); color: var(--oro-texto); border-radius: 12px; padding: 6px 14px; margin-bottom: 14px; font-size: .92rem;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
-.pasada[hidden] { display: none; }
-.pasada .enlace { margin-left: auto; color: inherit; font-weight: 700; }
+.elige-temp { font: inherit; font-size: .88rem; font-weight: 700; width: auto; min-height: 0; padding: 7px 10px; border-radius: 999px;
+  color: var(--acento); background: var(--tarjeta); }
 
 /* Clasificación */
 .tabla-scroll { overflow-x: auto; margin: 0 -16px; padding: 0 16px; }
@@ -223,15 +233,18 @@ dialog li { margin-bottom: 8px; }
 </style>
 </head>
 <body>
+<div id="marca" aria-hidden="true"></div>
 <main>
   <header>
-    <div><h1><a href="#" title="Volver al inicio">🏐 Vóley CV</a></h1>
-      <span class="act" id="act"></span></div>
-    <nav class="enlaces"><button type="button" class="a-normas" id="b-hist" hidden>📚 Histórico</button>
+    <div><h1><a href="#" id="inicio" title="Volver al inicio"><span class="solo-normal">🏐 Vóley CV</span><span class="solo-hist">📚 Histórico</span></a></h1>
+      <span class="act solo-normal" id="act"></span><span class="act solo-hist">Vóley CV · temporadas pasadas</span></div>
+    <nav class="enlaces solo-normal"><button type="button" class="a-normas" id="b-hist" hidden>📚 Histórico</button>
       <a class="a-normas" id="a-normas" href="normas.html">📖 Normas</a></nav>
+    <div class="solo-hist"><div class="enlaces"><select class="elige-temp" id="s-temp" aria-label="Temporada"></select>
+      <button type="button" class="a-normas" id="b-salir">← Salir</button></div></div>
   </header>
 
-  <section class="tarjeta panel vacio" id="favs" aria-label="Mis equipos"></section>
+  <section class="tarjeta panel vacio solo-normal" id="favs" aria-label="Mis equipos"></section>
 
   <section class="tarjeta panel" id="buscador" aria-label="Buscar equipo">
     <button type="button" class="icono cerrar" data-cerrar aria-label="Cerrar">✕</button>
@@ -253,9 +266,6 @@ dialog li { margin-bottom: 8px; }
       </div>
     </details>
   </section>
-
-  <div id="pasada" class="pasada" hidden><span>📚 Temporada <b id="pasada-t"></b></span>
-    <button type="button" class="enlace" id="volver-actual">Volver a la actual</button></div>
 
   <div id="contenido"><p class="aviso" id="aviso">Cargando datos…</p></div>
 
@@ -288,13 +298,6 @@ dialog li { margin-bottom: 8px; }
   </div>
 </dialog>
 
-<dialog id="d-hist" aria-labelledby="t-hist">
-  <button type="button" class="icono cerrar-d" data-cerrar-d aria-label="Cerrar">✕</button>
-  <h3 id="t-hist">Histórico</h3>
-  <p id="hist-txt"></p>
-  <div class="anios" id="hist-anios"></div>
-</dialog>
-
 <dialog id="d-logo" aria-labelledby="t-logo">
   <button type="button" class="icono cerrar-d" data-cerrar-d aria-label="Cerrar">✕</button>
   <h3 id="t-logo">Poner el logo de tu equipo</h3>
@@ -311,7 +314,7 @@ dialog li { margin-bottom: 8px; }
 
 <div id="velo"></div>
 <nav class="flotantes" aria-label="Cambiar de equipo">
-  <button type="button" id="b-favs" title="Mis equipos" aria-label="Mis equipos">★</button>
+  <button type="button" id="b-favs" class="solo-normal" title="Mis equipos" aria-label="Mis equipos">★</button>
   <button type="button" id="b-buscar" title="Buscar equipo" aria-label="Buscar equipo">
     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
   </button>
@@ -496,11 +499,23 @@ function compDe(slug) {
     if (c) return c;
   }
 }
-async function usarTemporada(t) {
+function ponerModo(t) {
+  document.body.classList.toggle("historico", !!t);
+  document.title = t ? `Histórico ${t} · Vóley CV` : "Vóley CV · clasificación y partidos";
+  $("inicio").href = t ? "#t=" + t : "#";
+  document.querySelector("meta[name=theme-color]").content = t ? "#8a4b16" : "#1d4ed8";
+  if (!t) return;
+  $("s-temp").value = t;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 300"><g transform="rotate(-30 190 150)" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800"><text x="190" y="148" font-size="44" letter-spacing="3">HISTÓRICO</text><text x="190" y="190" font-size="36">${t}</text></g></svg>`;
+  document.body.style.setProperty("--marca", `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+}
+async function usarTemporada(t, sigue) {
+  ponerModo(t);
   if (t && !cargadas[t]) {
     const d = await pedirJSON(`data/temporadas/${t}.json`);
     aplicarLogos(reglasLogos, d);
     cargadas[t] = d;
+    if (!sigue()) return; // mientras cargaba se ha pedido otra cosa
   }
   const d = t ? cargadas[t] : actual;
   if (d === datos) return;
@@ -509,15 +524,13 @@ async function usarTemporada(t) {
   clubes = d.clubes;
   $("n-clubes").textContent = clubes.length;
   $("lista-clubes").innerHTML = ""; $("res").innerHTML = ""; $("porclub").open = false;
-  $("pasada").hidden = !t;
-  $("pasada-t").textContent = t;
   pintarCategorias();
 }
 // Abre otra temporada. Si venimos de un equipo, deja buscado su club.
 async function verTemporada(t, club) {
   history.pushState(null, "", t ? "#t=" + t : location.pathname + location.search);
   await sincronizar();
-  if (club) { $("q").value = club; buscar(); }
+  $("q").value = club || ""; buscar();
   window.scrollTo(0, 0);
 }
 const clubActual = () => {
@@ -612,7 +625,7 @@ function pintar() {
   $("a-normas").href = "normas.html" + (g && sel.e ? "?cat=" + encodeURIComponent(c.categoria) : "");
   cont.classList.remove("lider");
   if (!g || !sel.e) { cont.innerHTML = ""; return; }
-  const yo = sel.e, hoy = hoyISO(), esc_ = escudosDe(g), fav = favDe(sel.c, yo);
+  const yo = sel.e, hoy = hoyISO(), esc_ = escudosDe(g), fav = temp ? null : favDe(sel.c, yo);
   const fila = g.clasificacion.find(r => r.equipo === yo);
   const mios = g.partidos.filter(p => p.local === yo || p.visit === yo)
     .sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
@@ -636,7 +649,7 @@ function pintar() {
   h += `<div><h3>${logo(esc_[yo], yo, true)}<span>${esc(fav && fav.nombre || yo)}</span></h3><p>${fav && fav.nombre ? esc(yo) + "<br>" : ""}${esc(nombreComp(c))}<br>${esc(nombreGrupo(g, c))}${c.temporada ? " · temporada " + esc(c.temporada) : ""}</p>
     ${logros.length ? `<div class="logros">${logros.map(x => `<span class="logro">${x}</span>`).join("")}</div>` : ""}
     ${fav ? `<button type="button" class="renombrar" data-renombrar>${fav.nombre ? "Cambiar el nombre" : "Ponerle un nombre"}</button>` : ""}</div>
-    <button type="button" class="icono estrella" data-estrella aria-pressed="${!!fav}" title="${fav ? "Quitar de mis equipos" : "Guardar en mis equipos"}"
+    <button type="button" class="icono estrella solo-normal" data-estrella aria-pressed="${!!fav}" title="${fav ? "Quitar de mis equipos" : "Guardar en mis equipos"}"
       aria-label="${fav ? "Quitar de mis equipos" : "Guardar en mis equipos"}">${fav ? "★" : "☆"}</button></div>`;
   if (fila) {
     h += `<div class="cifras">
@@ -1073,8 +1086,9 @@ async function sincronizar() {
   // Enlaces y favoritos de cursos anteriores: si la competición ya no está, se busca en su temporada.
   if (c && !t && !actual.competiciones.some(x => x.slug === c)) t = anioDe(c);
   if (t && !temporadas.includes(t)) t = "";
-  try { await usarTemporada(t); } catch (_) { await usarTemporada(""); }
-  if (mio !== turno) return;
+  const sigue = () => mio === turno;
+  try { await usarTemporada(t, sigue); } catch (_) { if (sigue()) { t = ""; await usarTemporada("", sigue); } }
+  if (!sigue()) return;
   if (!c || !elegir(c, parseInt(p.get("g")) || 0, p.get("e") || "", false, p.has("f"))) irInicio();
 }
 
@@ -1113,19 +1127,19 @@ cont.addEventListener("click", ev => {
   const tr = ev.target.closest("tr[data-eq]");
   if (tr && tr.dataset.eq !== sel.e) { elegir(sel.c, sel.g, tr.dataset.eq, true, true); window.scrollTo({ top: 0, behavior: "smooth" }); }
 });
+// Entrar en el histórico (si venimos de un equipo, con su club ya buscado) y salir a donde estábamos.
+let vuelta = "";
 $("b-hist").addEventListener("click", () => {
-  const club = sel.e ? clubActual() : "";
-  $("hist-txt").innerHTML = club ? `Elige un año para ver los equipos de <b>${esc(club)}</b>:` : "Elige un año y busca el colegio o equipo que quieras:";
-  $("hist-anios").innerHTML = [...new Set(["", ...temporadas])].map(t =>
-    `<button type="button" data-temp="${t}" aria-pressed="${t === temp}">${t ? t + (t === estaTemp ? " (terminadas)" : "") : "Actual"}</button>`).join("");
-  $("d-hist").showModal();
+  vuelta = location.hash;
+  verTemporada(temporadas[0], sel.e ? clubActual() : "");
 });
-$("d-hist").addEventListener("click", ev => {
-  const b = ev.target.closest("[data-temp]");
-  if (b || ev.target === $("d-hist") || ev.target.closest("[data-cerrar-d]")) $("d-hist").close();
-  if (b && b.dataset.temp !== temp) verTemporada(b.dataset.temp, sel.e ? clubActual() : $("q").value);
+$("s-temp").addEventListener("change", () => verTemporada($("s-temp").value, sel.e ? clubActual() : $("q").value));
+$("b-salir").addEventListener("click", () => {
+  history.pushState(null, "", vuelta || location.pathname + location.search);
+  $("q").value = "";
+  sincronizar();
+  window.scrollTo(0, 0);
 });
-$("volver-actual").addEventListener("click", () => verTemporada("", sel.e ? clubActual() : ""));
 window.addEventListener("hashchange", sincronizar);
 window.addEventListener("popstate", sincronizar);
 
@@ -1140,6 +1154,7 @@ Promise.all([pedirJSON("data/data.json"), logosPropios, indice])
     estaTemp = d.competiciones.map(c => c.temporada).sort().pop() || "";
     temporadas = anios;
     $("b-hist").hidden = !temporadas.length;
+    $("s-temp").innerHTML = temporadas.map(t => `<option value="${t}">${t}${t === estaTemp ? " (terminadas)" : ""}</option>`).join("");
     const f = new Date(d.actualizado);
     $("act").textContent = "Datos del " + f.toLocaleDateString("es-ES", { day: "numeric", month: "short" }) +
       ", " + f.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });

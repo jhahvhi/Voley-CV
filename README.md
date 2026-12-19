@@ -9,7 +9,7 @@ Comunidad Valenciana (fvbcv.com): puesto, clasificación del grupo y calendario.
   https://fvbcv.com/documentos/ y subir el año de `REVISADO`.
 - `scraper/scrape.py` — descarga los datos de fvbcv.com y genera `data/data.json`.
   Una petición por competición (vista "calendario" de la federación).
-- `data/temporadas/AAAA-AAAA.json` — temporadas pasadas (botón Histórico). Cuando una competición
+- `data/temporadas/AAAA-AAAA.json` — temporadas pasadas (botón Histórico: la misma página en sepia y con marca de agua, vía `#t=AAAA-AAAA`). Cuando una competición
   desaparece de la página general de la federación, el extractor la archiva aquí él solo.
   `python3 scraper/scrape.py --historico` las vuelve a bajar todas (tarda media hora larga).
 - `.github/workflows/actualizar.yml` — ejecuta el extractor cada media hora durante el día y

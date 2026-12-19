@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Normas del vóley · Vóley CV</title>
+<meta name="description" content="Las normas del voleibol explicadas fácil: altura de la red por edad, balón, puntos, qué es falta y qué se puede hacer.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏐</text></svg>">
+<style>
+/* Mismos colores que index.html */
+:root {
+  --fondo: #f3f5f9; --tarjeta: #fff; --texto: #131a26; --suave: #5b6676; --borde: #dde2ea;
+  --acento: #1d4ed8; --acento-suave: #e4ecff; --sobre-acento: #fff;
+  --gana: #15803d; --pierde: #b91c1c; --campo: #f6d9b8; --campo-frente: #eebf8e; --linea: #8a5a2b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #0e131b; --tarjeta: #171e2a; --texto: #e8ecf3; --suave: #98a3b5; --borde: #2a3445;
+    --acento: #7aa2ff; --acento-suave: #1c2a4d; --sobre-acento: #0b1220;
+    --gana: #4ade80; --pierde: #f87171; --campo: #4a3826; --campo-frente: #624a30; --linea: #d8b48a;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--fondo); color: var(--texto);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 16px 16px 48px; }
+a { color: var(--acento); }
+.volver { display: inline-block; padding: 8px 0; font-weight: 700; text-decoration: none; }
+h1 { font-size: 1.5rem; margin: 4px 0; letter-spacing: -.01em; }
+.entrada { color: var(--suave); margin: 0 0 14px; }
+.indice { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.indice a { font-size: .88rem; font-weight: 700; text-decoration: none; padding: 8px 13px; border-radius: 999px;
+  background: var(--tarjeta); border: 1px solid var(--borde); }
+section { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 16px; margin-bottom: 14px; scroll-margin-top: 12px; }
+h2 { font-size: 1.15rem; margin: 0 0 8px; }
+h3 { font-size: .95rem; margin: 16px 0 4px; }
+p { margin: 0 0 10px; }
+section > :last-child { margin-bottom: 0; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; margin-bottom: 10px; }
+th, td { padding: 10px 6px; text-align: center; border-bottom: 1px solid var(--borde); }
+thead th { font-size: .78rem; color: var(--suave); }
+th[scope=row], thead th:first-child { text-align: left; }
+th small { display: block; font-weight: 400; color: var(--suave); font-size: .78rem; }
+td { font-weight: 700; font-size: 1.05rem; }
+td.nd { font-weight: 400; font-size: .85rem; color: var(--suave); }
+tr.mia > * { background: var(--acento-suave); }
+tr.mia th { box-shadow: inset 4px 0 0 var(--acento); padding-left: 12px; }
+.nota { font-size: .88rem; color: var(--suave); }
+.ojo { background: var(--acento-suave); border-radius: 10px; padding: 10px 12px; font-size: .92rem; }
+ul { margin: 0 0 10px; padding: 0; list-style: none; }
+li { position: relative; padding: 7px 0 7px 28px; border-bottom: 1px solid var(--borde); }
+li:last-child { border-bottom: 0; }
+li::before { content: "·"; position: absolute; left: 8px; font-weight: 800; color: var(--suave); }
+.no li::before { content: "✕"; left: 4px; color: var(--pierde); }
+.si li::before { content: "✓"; left: 4px; color: var(--gana); }
+svg.campo { display: block; width: 100%; max-width: 340px; margin: 4px auto 10px; }
+.campo text { fill: var(--texto); font-family: inherit; text-anchor: middle; }
+.fuentes li { font-size: .9rem; }
+footer { color: var(--suave); font-size: .78rem; text-align: center; margin-top: 22px; }
+</style>
+</head>
+<body>
+<main>
+  <a class="volver" id="volver" href="./">← Volver</a>
+  <h1>📖 Normas del vóley</h1>
+  <p class="entrada">Lo importante, explicado fácil. Temporada 2026-2027.</p>
+
+  <nav class="indice" aria-label="Ir a">
+    <a href="#red">Red</a><a href="#balon">Balón</a><a href="#campo">Campo</a><a href="#puntos">Puntos</a>
+    <a href="#falta">Qué es falta</a><a href="#sepuede">Qué se puede</a><a href="#libero">Líbero</a>
+    <a href="#cambios">Cambios</a><a href="#tarjetas">Tarjetas</a><a href="#edades">Edades</a>
+  </nav>
+
+  <section id="red">
+    <h2>Altura de la red</h2>
+    <table>
+      <thead><tr><th scope="col">Edad</th><th scope="col">Chicas</th><th scope="col">Chicos</th><th scope="col">Mixto</th></tr></thead>
+      <tbody>
+        <tr data-cat="benjamin"><th scope="row">Benjamín</th><td colspan="3">2,00 m</td></tr>
+        <tr data-cat="alevin"><th scope="row">Alevín</th><td colspan="3">2,10 m</td></tr>
+        <tr data-cat="infantil"><th scope="row">Infantil</th><td>2,10 m</td><td>2,24 m</td><td class="nd">sin fijar</td></tr>
+        <tr data-cat="cadete"><th scope="row">Cadete</th><td>2,24 m</td><td>2,37 m</td><td class="nd">sin fijar</td></tr>
+        <tr data-cat="juvenil"><th scope="row">Juvenil</th><td>2,24 m</td><td>2,43 m</td><td class="nd">sin fijar</td></tr>
+        <tr data-cat="senior junior"><th scope="row">Adultos</th><td>2,24 m</td><td>2,43 m</td><td class="nd">sin fijar</td></tr>
+      </tbody>
+    </table>
+    <p class="ojo"><b>¿Y si el equipo es mixto?</b> Las bases permiten equipos mixtos, pero solo dan la altura de chicas y la de chicos.
+      No dicen cuál toca en un partido mixto: pregúntaselo al entrenador o al árbitro.</p>
+    <p class="nota">De benjamín a juvenil son las alturas de los Juegos Deportivos Municipales de València; las de adultos, las del reglamento general.
+      En las ligas federadas de infantil y cadete pueden cambiar. Si se juntan varias edades en una misma liga, se pone la red de la más alta.
+      Se mide en el centro del campo.</p>
+  </section>
+
+  <section id="balon">
+    <h2>El balón</h2>
+    <ul>
+      <li><b>De infantil a adultos:</b> Molten V5M4000, talla 5.</li>
+      <li><b>Medidas:</b> de 65 a 67 cm de contorno y de 260 a 280 gramos.</li>
+      <li><b>Benjamín y alevín:</b> Molten V5-SPMB, un balón de iniciación.</li>
+    </ul>
+    <p class="nota">El balón del partido lo pone el equipo que juega en casa.</p>
+  </section>
+
+  <section id="campo">
+    <h2>El campo y las posiciones</h2>
+    <svg class="campo" viewBox="0 0 340 400" role="img" aria-label="Medio campo de 9 por 9 metros. Junto a la red, de izquierda a derecha, las posiciones 4, 3 y 2. Detrás, 5, 6 y 1. Saca la posición 1.">
+      <rect x="35" y="40" width="270" height="270" fill="var(--campo)"/>
+      <rect x="35" y="40" width="270" height="90" fill="var(--campo-frente)"/>
+      <rect x="35" y="40" width="270" height="270" fill="none" stroke="var(--linea)" stroke-width="3"/>
+      <line x1="35" y1="130" x2="305" y2="130" stroke="var(--linea)" stroke-width="3"/>
+      <line x1="18" y1="40" x2="322" y2="40" stroke="var(--texto)" stroke-width="5" stroke-dasharray="5 3"/>
+      <text x="170" y="26" font-size="15" font-weight="700">RED</text>
+      <g font-size="30" font-weight="800">
+        <text x="80" y="98">4</text><text x="170" y="98">3</text><text x="260" y="98">2</text>
+        <text x="80" y="235">5</text><text x="170" y="235">6</text><text x="260" y="235">1</text>
+      </g>
+      <g font-size="12">
+        <text x="170" y="122">delanteros · hasta 3 m de la red</text>
+        <text x="170" y="295">zagueros</text>
+        <text x="260" y="333" font-weight="700">↑ saca el 1</text>
+        <text x="170" y="362">9 m de ancho × 9 m de fondo</text>
+        <text x="170" y="384">(el campo entero: 18 × 9 m)</text>
+      </g>
+    </svg>
+    <ul>
+      <li>Juegan <b>6 por equipo</b>: 3 delante y 3 detrás.</li>
+      <li>Cuando el equipo <b>recupera el saque</b>, todos giran un puesto <b>como las agujas del reloj</b>: el 2 pasa al 1 y saca, el 1 pasa al 6…</li>
+      <li>En los Juegos Municipales, benjamín juega en un campo de 8 × 4 m y alevín en uno de 12 × 6 m, con <b>3 por equipo</b>.</li>
+    </ul>
+  </section>
+
+  <section id="puntos">
+    <h2>Cómo se gana</h2>
+    <ul>
+      <li>Cada jugada vale <b>un punto</b>, saque quien saque.</li>
+      <li>Un set se gana a <b>25 puntos</b>, con 2 de ventaja: con 24-24 se sigue hasta 26-24, 27-25…</li>
+      <li>Gana el partido quien llega a <b>3 sets</b>. Con 2-2 se juega un quinto set a <b>15 puntos</b>, y al llegar a 8 se cambia de campo.</li>
+      <li>Benjamín y alevín juegan sets de 25 con 2 de ventaja, pero como mucho hasta 27.</li>
+    </ul>
+    <h3>Puntos en la clasificación</h3>
+    <table>
+      <thead><tr><th scope="col">Resultado</th><th scope="col">Quien gana</th><th scope="col">Quien pierde</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">3-0 o 3-1</th><td>3</td><td>0</td></tr>
+        <tr><th scope="row">3-2</th><td>2</td><td>1</td></tr>
+      </tbody>
+    </table>
+    <p class="nota">Si dos equipos empatan a puntos, va delante el que tiene más victorias; después se miran los sets y después los tantos.</p>
+  </section>
+
+  <section id="falta">
+    <h2>Qué es falta</h2>
+    <p>Cada falta es punto y saque para el otro equipo.</p>
+    <h3>Con el balón</h3>
+    <ul class="no">
+      <li><b>Cuatro toques:</b> cada equipo tiene tres para pasar el balón.</li>
+      <li><b>Dobles:</b> que la misma persona lo toque dos veces seguidas.</li>
+      <li><b>Retención:</b> cogerlo, empujarlo o acompañarlo en vez de golpearlo. Este año los árbitros son más estrictos: las fintas, con una mano y un toque corto.</li>
+      <li><b>Fuera:</b> que bote fuera o que toque una antena, un poste o a alguien que no juega.</li>
+    </ul>
+    <h3>En la red</h3>
+    <ul class="no">
+      <li><b>Tocar la red</b> entre las dos antenas al jugar el balón (también al saltar o al caer).</li>
+      <li><b>Invadir:</b> meter el pie entero en el campo contrario, o molestar al otro equipo por debajo de la red.</li>
+      <li>Tocar el balón en el lado contrario <b>antes de que ellos ataquen</b>.</li>
+    </ul>
+    <h3>Al sacar</h3>
+    <ul class="no">
+      <li><b>Pisar la línea</b> de fondo o el campo antes de golpear.</li>
+      <li>Tardar <b>más de 8 segundos</b> desde el silbato.</li>
+      <li>Que saque quien no toca.</li>
+      <li>Que sus compañeros <b>tapen el saque</b> al otro equipo o levanten las manos por encima de la cabeza.</li>
+    </ul>
+    <h3>Según la posición</h3>
+    <ul class="no">
+      <li><b>Bloquear el saque</b>, o atacarlo cerca de la red con el balón por encima de ella.</li>
+      <li>Que un zaguero <b>bloquee</b>, o que <b>remate por encima de la red</b> si ha saltado desde dentro de los 3 metros.</li>
+      <li>Estar <b>mal colocados</b> al recibir el saque. Se pueden mover en cuanto quien saca empieza el gesto.</li>
+    </ul>
+  </section>
+
+  <section id="sepuede">
+    <h2>Qué se puede hacer</h2>
+    <ul class="si">
+      <li>Darle al balón con <b>cualquier parte del cuerpo</b>, también con el pie.</li>
+      <li>Que el balón <b>toque la red</b> y pase, también en el saque.</li>
+      <li>Recuperar un balón que ha dado en la red, si quedan toques.</li>
+      <li><b>Bloquear y volver a tocar:</b> el bloqueo no cuenta como toque, quedan los tres y puede dar el primero quien ha bloqueado.</li>
+      <li>En el <b>primer toque</b>, que el balón rebote en varias partes del cuerpo en el mismo gesto.</li>
+      <li>Que <b>bote en la línea</b>: es dentro.</li>
+      <li><b>Pisar la línea central</b> si una parte del pie sigue en ella o justo encima.</li>
+      <li>Pasar la mano al otro lado <b>después de rematar</b>.</li>
+      <li>Salir del campo a <b>salvar un balón</b>.</li>
+      <li>Seguir jugando si el balón <b>da en el techo</b> en el primer o segundo toque y cae en el propio campo. Si pasa al otro lado, es falta.</li>
+      <li>Que un zaguero remate si <b>salta desde detrás de los 3 metros</b>.</li>
+    </ul>
+    <p class="nota">Si alguien saca antes del silbato, no es falta: se repite.</p>
+  </section>
+
+  <section id="libero">
+    <h2>Quien va de otro color: el líbero</h2>
+    <p>Es especialista en defender, por eso lleva una camiseta distinta.</p>
+    <ul>
+      <li>Solo juega <b>detrás</b>, y entra y sale sin gastar cambios.</li>
+      <li><b>No puede</b> sacar, ni bloquear, ni rematar con el balón por encima de la red.</li>
+      <li>Si coloca de dedos dentro de los 3 metros, sus compañeros no pueden rematar ese balón por encima de la red.</li>
+    </ul>
+    <p class="nota">En la liga federada de rendimiento infantil no se puede usar líbero.</p>
+  </section>
+
+  <section id="cambios">
+    <h2>Cambios y tiempos muertos</h2>
+    <ul>
+      <li><b>8 cambios por set.</b> Es novedad de esta temporada en la Comunitat; antes eran 6.</li>
+      <li>Quien sale puede volver <b>una vez</b> en ese set, y solo en el puesto de quien entró en su lugar.</li>
+      <li><b>2 tiempos muertos</b> de 30 segundos por equipo en cada set.</li>
+      <li><b>3 minutos</b> de descanso entre sets.</li>
+    </ul>
+  </section>
+
+  <section id="tarjetas">
+    <h2>Tarjetas</h2>
+    <p>Son por mal comportamiento, no por faltas de juego.</p>
+    <ul>
+      <li>🟨 <b>Amarilla:</b> aviso, sin castigo.</li>
+      <li>🟥 <b>Roja:</b> punto y saque para el otro equipo.</li>
+      <li>🟨🟥 <b>Las dos juntas:</b> fuera hasta que acabe el set.</li>
+      <li>🟨 🟥 <b>Las dos por separado,</b> una en cada mano: fuera todo el partido.</li>
+    </ul>
+  </section>
+
+  <section id="edades">
+    <h2>Edades y equipos</h2>
+    <p>Años de nacimiento en los Juegos Municipales de València, temporada 2026-2027:</p>
+    <table>
+      <thead><tr><th scope="col">Categoría</th><th scope="col">Nacidos en</th></tr></thead>
+      <tbody>
+        <tr data-cat="benjamin"><th scope="row">Benjamín</th><td>2017 y 2018</td></tr>
+        <tr data-cat="alevin"><th scope="row">Alevín</th><td>2015 y 2016</td></tr>
+        <tr data-cat="infantil"><th scope="row">Infantil</th><td>2013 y 2014</td></tr>
+        <tr data-cat="cadete"><th scope="row">Cadete</th><td>2011 y 2012</td></tr>
+        <tr data-cat="juvenil"><th scope="row">Juvenil</th><td>2008, 2009 y 2010</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>De infantil a juvenil, cada equipo inscribe entre <b>8 y 20</b> personas, y a cada partido van como mucho <b>14</b>.</li>
+      <li>Benjamín y alevín <b>no tienen clasificación</b>.</li>
+      <li>Al acabar la liga hay <b>cruces, semifinales y final</b> en infantil, cadete y juvenil.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>De dónde sale esto</h2>
+    <p>Es un resumen no oficial. Ante la duda, mandan estos documentos de la federación y el árbitro:</p>
+    <ul class="fuentes">
+      <li><a rel="noopener" href="https://fvbcv.com/docs/castellano/Bases-de-Competicion/Bases%20Juegos%20Deportivos%20Val%C3%A8ncia%2026-27.pdf">Bases de los Juegos Deportivos de València 26-27</a> (red, balón y edades)</li>
+      <li><a rel="noopener" href="https://fvbcv.com/docs/castellano/Reglas-de-Juego/REGLAS%20VOLEIBOL%2025-28.pdf">Reglas oficiales de voleibol 2025-2028</a></li>
+      <li><a rel="noopener" href="https://fvbcv.com/docs/castellano/Reglas-de-Juego/Actualizaci%C3%B3n%20Reglamento%20FVBCV%2026-27.pdf">Novedades del reglamento 26-27</a> (cambios, techo y retención)</li>
+      <li><a rel="noopener" href="https://fvbcv.com/docs/castellano/Bases-de-Competicion/Normativa%20General%2026-27.pdf">Normativa general 26-27</a> (puntos y empates)</li>
+      <li><a rel="noopener" href="https://fvbcv.com/documentos/">Todos los documentos de la federación</a></li>
+    </ul>
+  </section>
+
+  <footer>Página no oficial, hecha para entender mejor los partidos.</footer>
+</main>
+<script>
+// ?cat=cadete resalta la fila de esa edad. Volver regresa al equipo que se estaba viendo.
+const cat = (new URLSearchParams(location.search).get("cat") || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+if (cat) document.querySelectorAll("tr[data-cat]").forEach(tr => tr.classList.toggle("mia", tr.dataset.cat.split(" ").includes(cat)));
+const desdeLaWeb = document.referrer.startsWith(location.origin + location.pathname.replace(/[^/]*$/, ""));
+document.getElementById("volver").addEventListener("click", ev => {
+  if (desdeLaWeb && history.length > 1) { ev.preventDefault(); history.back(); }
+});
+// El índice no añade pasos al historial, para que Volver funcione a la primera.
+document.querySelector(".indice").addEventListener("click", ev => {
+  const a = ev.target.closest("a"); if (!a) return;
+  ev.preventDefault();
+  document.querySelector(a.getAttribute("href")).scrollIntoView();
+});
+</script>
+</body>
+</html>

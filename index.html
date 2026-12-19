@@ -26,10 +26,12 @@
 body { margin: 0; background: var(--fondo); color: var(--texto);
   font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 main { max-width: 760px; margin: 0 auto; padding: 16px 16px 48px; }
-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 6px 0 14px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 6px 0 14px; }
 h1 { font-size: 1.35rem; margin: 0; letter-spacing: -.01em; }
 h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .07em; color: var(--suave); margin: 0 0 10px; font-weight: 700; }
 .act { color: var(--suave); font-size: .8rem; }
+.a-normas { font-size: .88rem; font-weight: 700; text-decoration: none; color: var(--acento); background: var(--tarjeta);
+  border: 1px solid var(--borde); border-radius: 999px; padding: 8px 14px; }
 .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
 .oculto { display: none !important; }
 
@@ -196,8 +198,9 @@ dialog li { margin-bottom: 8px; }
 <body>
 <main>
   <header>
-    <h1><a href="#" title="Volver al inicio">🏐 Vóley CV</a></h1>
-    <span class="act" id="act"></span>
+    <div><h1><a href="#" title="Volver al inicio">🏐 Vóley CV</a></h1>
+      <span class="act" id="act"></span></div>
+    <a class="a-normas" id="a-normas" href="normas.html">📖 Normas</a>
   </header>
 
   <section class="tarjeta panel vacio" id="favs" aria-label="Mis equipos"></section>
@@ -477,6 +480,8 @@ function pintar() {
   const c = datos.competiciones.find(x => x.slug === sel.c);
   const g = c && c.grupos[sel.g];
   document.body.classList.toggle("en-equipo", !!(g && sel.e));
+  // Desde un equipo, la página de normas resalta su edad.
+  $("a-normas").href = "normas.html" + (g && sel.e ? "?cat=" + encodeURIComponent(c.categoria) : "");
   cont.classList.remove("lider");
   if (!g || !sel.e) { cont.innerHTML = ""; return; }
   const yo = sel.e, hoy = hoyISO(), esc_ = escudosDe(g), fav = favDe(sel.c, yo);

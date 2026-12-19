@@ -9,6 +9,9 @@ Comunidad Valenciana (fvbcv.com): puesto, clasificación del grupo y calendario.
   https://fvbcv.com/documentos/ y subir el año de `REVISADO`.
 - `scraper/scrape.py` — descarga los datos de fvbcv.com y genera `data/data.json`.
   Una petición por competición (vista "calendario" de la federación).
+- `data/temporadas/AAAA-AAAA.json` — temporadas pasadas (botón Histórico). Cuando una competición
+  desaparece de la página general de la federación, el extractor la archiva aquí él solo.
+  `python3 scraper/scrape.py --historico` las vuelve a bajar todas (tarda media hora larga).
 - `.github/workflows/actualizar.yml` — ejecuta el extractor cada media hora durante el día y
   guarda el JSON si ha cambiado.
 
@@ -48,6 +51,12 @@ en `logos/logos.json`:
 
 No distingue mayúsculas ni tildes. Una regla vale para todos los equipos del
 club (cadete, infantil...). Los logos propios mandan sobre los de la federación.
+
+## Fases
+
+La federación titula cada grupo con su fase ("1ª FASE", "2ª FASE", "CRUCES"...). Cuando publica una
+nueva, la página enseña esa por defecto y pone botones para ver las anteriores. Si algún año lo
+titula de otra forma, hay que tocar `faseDe` en `index.html` o `leer_titulo` en el extractor.
 
 ## Si la federación cambia su web
 

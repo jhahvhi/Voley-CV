@@ -30,7 +30,10 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 h1 { font-size: 1.35rem; margin: 0; letter-spacing: -.01em; }
 h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .07em; color: var(--suave); margin: 0 0 10px; font-weight: 700; }
 .act { color: var(--suave); font-size: .8rem; }
-.a-normas { font-size: .88rem; font-weight: 700; text-decoration: none; color: var(--acento); background: var(--tarjeta);
+.enlaces { display: flex; gap: 8px; }
+@media (max-width: 430px) { .enlaces { width: 100%; } .enlaces > * { flex: 1; text-align: center; } }
+.a-normas[hidden] { display: none; }
+.a-normas { font: inherit; cursor: pointer; font-size: .88rem; font-weight: 700; text-decoration: none; color: var(--acento); background: var(--tarjeta);
   border: 1px solid var(--borde); border-radius: 999px; padding: 8px 14px; }
 .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
 .oculto { display: none !important; }
@@ -137,6 +140,21 @@ td.medalla { font-size: 1.15rem; padding-left: 2px; padding-right: 2px; }
 .proximo .cuando { color: var(--acento); font-weight: 700; }
 .proximo a, .partido a { color: var(--suave); }
 
+/* Fases y temporadas */
+.fases { display: flex; gap: 8px; margin-bottom: 12px; }
+.fases button { flex: 1; font: inherit; font-weight: 700; padding: 9px 6px; border-radius: 12px; cursor: pointer; line-height: 1.25;
+  color: var(--suave); background: var(--tarjeta); border: 1px solid var(--borde); }
+.fases button[aria-pressed=true] { background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); }
+.fases small { display: block; font-weight: 400; font-size: .78rem; }
+.anios { display: flex; flex-wrap: wrap; gap: 8px; }
+.anios button[aria-pressed=true] { background: var(--acento) !important; color: var(--sobre-acento) !important; }
+.anios button { font: inherit; font-size: .88rem; font-weight: 700; color: var(--acento); background: var(--acento-suave); border: 0;
+  border-radius: 999px; padding: 8px 13px; cursor: pointer; }
+.pasada { background: var(--oro-suave); color: var(--oro-texto); border-radius: 12px; padding: 6px 14px; margin-bottom: 14px; font-size: .92rem;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+.pasada[hidden] { display: none; }
+.pasada .enlace { margin-left: auto; color: inherit; font-weight: 700; }
+
 /* Clasificación */
 .tabla-scroll { overflow-x: auto; margin: 0 -16px; padding: 0 16px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
@@ -209,7 +227,8 @@ dialog li { margin-bottom: 8px; }
   <header>
     <div><h1><a href="#" title="Volver al inicio">🏐 Vóley CV</a></h1>
       <span class="act" id="act"></span></div>
-    <a class="a-normas" id="a-normas" href="normas.html">📖 Normas</a>
+    <nav class="enlaces"><button type="button" class="a-normas" id="b-hist" hidden>📚 Histórico</button>
+      <a class="a-normas" id="a-normas" href="normas.html">📖 Normas</a></nav>
   </header>
 
   <section class="tarjeta panel vacio" id="favs" aria-label="Mis equipos"></section>
@@ -234,6 +253,9 @@ dialog li { margin-bottom: 8px; }
       </div>
     </details>
   </section>
+
+  <div id="pasada" class="pasada" hidden><span>📚 Temporada <b id="pasada-t"></b></span>
+    <button type="button" class="enlace" id="volver-actual">Volver a la actual</button></div>
 
   <div id="contenido"><p class="aviso" id="aviso">Cargando datos…</p></div>
 
@@ -264,6 +286,13 @@ dialog li { margin-bottom: 8px; }
     <button type="button" class="boton secundario" id="o-reset">Restablecer</button>
     <button type="button" class="boton" id="o-bajar">📅 Descargar</button>
   </div>
+</dialog>
+
+<dialog id="d-hist" aria-labelledby="t-hist">
+  <button type="button" class="icono cerrar-d" data-cerrar-d aria-label="Cerrar">✕</button>
+  <h3 id="t-hist">Histórico</h3>
+  <p id="hist-txt"></p>
+  <div class="anios" id="hist-anios"></div>
 </dialog>
 
 <dialog id="d-logo" aria-labelledby="t-logo">
@@ -351,13 +380,13 @@ function escudosDe(g) {
   return cacheEscudos.get(g);
 }
 
-const nombreComp = c => titulo(c.nombre.replace(/^JDM\b/, "Juegos Municipales").replace(/\bVAL\b/, "Valencia"));
+const nombreComp = c => titulo(c.nombre.replace(/^(JDM|JJDDMM)\b/i, "Juegos Municipales").replace(/\bVAL\b/, "Valencia"));
 // Años de nacimiento de cada categoría, según el año en que empieza la temporada.
 const EDADES = { "Alevín": [11, 10], "Infantil": [13, 12], "Cadete": [15, 14], "Juvenil": [17, 16], "Junior": [20, 18] };
 function annos(cat, slug) {
   const ini = Math.max(...datos.competiciones.map(c => parseInt(c.temporada) || 0));
   // En los Juegos Municipales, juvenil abarca tres años.
-  if (cat === "Juvenil" && /^jdm-/.test(slug || "") && ini) return ` (${ini - 18}-${ini - 16})`;
+  if (cat === "Juvenil" && /^(jdm|jjddmm)/.test(slug || "") && ini) return ` (${ini - 18}-${ini - 16})`;
   return EDADES[cat] && ini ? ` (${ini - EDADES[cat][0]}-${ini - EDADES[cat][1]})` : "";
 }
 const mapa = campo => campo ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(campo)}" target="_blank" rel="noopener">📍 ${esc(campo)}</a>` : "";
@@ -380,7 +409,12 @@ function pintarCompeticiones() {
   sEq.innerHTML = ""; sEq.disabled = true;
 }
 
+const cacheEquipos = new WeakMap();
 function equiposDe(g) {
+  if (!cacheEquipos.has(g)) cacheEquipos.set(g, listarEquipos(g));
+  return cacheEquipos.get(g);
+}
+function listarEquipos(g) {
   const s = new Set(g.clasificacion.map(r => r.equipo));
   g.partidos.forEach(p => { s.add(p.local); s.add(p.visit); });
   s.delete("DESCANSA");
@@ -401,7 +435,7 @@ function pintarEquipos() {
 function nombreGrupo(g, c) {
   // La fase solo se menciona si la competición tiene más de una.
   const unaFase = new Set(c.grupos.map(x => x.fase)).size < 2;
-  const partes = [unaFase ? "" : g.fase, g.grupo].filter(x => x && !/^[ÚU]NICO$/i.test(x));
+  const partes = [unaFase ? "" : g.fase === "CRUCES" ? "Eliminatorias" : g.fase, g.grupo].filter(x => x && !/^[ÚU]NICO$/i.test(x));
   return partes.length ? titulo(partes.join(" · ")) : "Grupo único";
 }
 
@@ -411,12 +445,85 @@ try { favs = JSON.parse(localStorage.getItem("voley-favs")) || []; } catch (_) {
 const guardarFavs = () => { try { localStorage.setItem("voley-favs", JSON.stringify(favs)); } catch (_) {} };
 const favDe = (c, e) => favs.find(f => f.c === c && f.e === e);
 
-// Grupo actual de un equipo: el guardado si sigue valiendo; si no, se busca por nombre.
-function grupoDe(c, g, e) {
-  if (c.grupos[g] && equiposDe(c.grupos[g]).includes(e)) return g;
-  const i = c.grupos.findIndex(x => equiposDe(x).includes(e));
-  return i < 0 ? g : i;
+// Fases de la temporada. Cada grupo trae escrita la suya ("1ª FASE", "2ª FASE", "CRUCES"…) y un equipo
+// está en un grupo de cada fase, con el mismo nombre. En cuanto la federación publica una fase nueva, sale sola.
+function faseDe(g) {
+  const f = norm(g.fase), m = f.match(/(\d)\s*\S?\s*fase|fase\s*(\d)/), k = m && (m[1] || m[2]);
+  if (m) return { n: +k, nombre: k + "ª fase" };
+  if (g.fase === "CRUCES") return { n: 90, nombre: "Eliminatorias" };
+  if (/ascenso|permanencia|continuidad|sector/.test(f)) return { n: 50, nombre: titulo(g.fase) };
+  if (/final|copa|play|titulo|eliminatoria/.test(f)) return { n: 80, nombre: titulo(g.fase) };
+  return { n: 1, nombre: titulo(g.fase) || "Liga" };
 }
+// Fases en las que está el equipo, en orden: [{i: número de grupo, n, nombre}].
+function fasesDe(c, e, g) {
+  const m = new Map();
+  c.grupos.forEach((x, i) => {
+    if (!equiposDe(x).includes(e)) return;
+    const f = faseDe(x), k = f.n + f.nombre;
+    if (!m.has(k) || i === g) m.set(k, { i, ...f });
+  });
+  return [...m.values()].sort((a, b) => a.n - b.n);
+}
+// Grupo que se enseña de entrada: el de la última fase publicada.
+function grupoDe(c, g, e) {
+  const fs = fasesDe(c, e, g);
+  return fs.length ? fs[fs.length - 1].i : g;
+}
+const sinEmpezar = g => g.clasificacion.length > 0 && g.clasificacion.every(r => !r.pj);
+// Hasta dónde llegó en las eliminatorias: "Campeón", "Semifinal"…
+const ORDEN_RONDA = ["Dieciseisavos", "Octavos", "Cuartos de final", "Semifinal", "3º y 4º puesto", "Final"];
+function llegoHasta(g, e) {
+  const p = g.partidos.filter(p => p.local === e || p.visit === e).sort((a, b) => ORDEN_RONDA.indexOf(b.jor) - ORDEN_RONDA.indexOf(a.jor))[0];
+  if (!p) return "";
+  if (p.sl === null) return p.jor;
+  const gana = (p.sl > p.sv) === (p.local === e);
+  return p.jor === "Final" ? (gana ? "Campeón" : "Subcampeón") : p.jor === "3º y 4º puesto" ? (gana ? "3er puesto" : "4º puesto") : p.jor;
+}
+const resumenFase = (g, e) => {
+  const r = g.clasificacion.find(x => x.equipo === e);
+  return r ? (sinEmpezar(g) ? "sin empezar" : `${r.pos}º de ${g.clasificacion.length}`) : llegoHasta(g, e);
+};
+const etiquetaJor = j => /^\d{1,2}$/.test(j) ? "J" + j : /^\d*$/.test(j || "") ? "" : j;
+
+// Temporadas: "" es la actual (data/data.json); las pasadas están en data/temporadas/ y se cargan al pedirlas.
+let actual = null, temp = "", estaTemp = "", temporadas = [];
+const cargadas = {};
+const anioDe = slug => (String(slug).match(/(\d{4}-\d{4})$/) || [])[1] || "";
+function compDe(slug) {
+  for (const d of [actual, ...Object.values(cargadas)]) {
+    const c = d && d.competiciones.find(x => x.slug === slug);
+    if (c) return c;
+  }
+}
+async function usarTemporada(t) {
+  if (t && !cargadas[t]) {
+    const d = await pedirJSON(`data/temporadas/${t}.json`);
+    aplicarLogos(reglasLogos, d);
+    cargadas[t] = d;
+  }
+  const d = t ? cargadas[t] : actual;
+  if (d === datos) return;
+  datos = d; temp = t;
+  if (!d.clubes) d.clubes = prepararClubes();
+  clubes = d.clubes;
+  $("n-clubes").textContent = clubes.length;
+  $("lista-clubes").innerHTML = ""; $("res").innerHTML = ""; $("porclub").open = false;
+  $("pasada").hidden = !t;
+  $("pasada-t").textContent = t;
+  pintarCategorias();
+}
+// Abre otra temporada. Si venimos de un equipo, deja buscado su club.
+async function verTemporada(t, club) {
+  history.pushState(null, "", t ? "#t=" + t : location.pathname + location.search);
+  await sincronizar();
+  if (club) { $("q").value = club; buscar(); }
+  window.scrollTo(0, 0);
+}
+const clubActual = () => {
+  const k = clubes.find(k => k.equipos.some(f => f.c.slug === sel.c && f.e === sel.e));
+  return k ? k.nombre.replace(/\s*\(.*/, "") : "";
+};
 
 function pintarFavs() {
   const caja = $("favs");
@@ -427,13 +534,14 @@ function pintarFavs() {
     return;
   }
   caja.innerHTML = cab + favs.map((f, i) => {
-    const c = datos.competiciones.find(x => x.slug === f.c);
+    const c = compDe(f.c);
     const g = c && c.grupos[grupoDe(c, f.g, f.e)];
     const fila = g && g.clasificacion.find(r => r.equipo === f.e);
-    const donde = c ? `${c.categoria} · ${nombreGrupo(g, c)}` : "ya no aparece en la federación";
+    const donde = c ? `${c.categoria} · ${nombreGrupo(g, c)}` : "";
+    const vieja = !actual.competiciones.includes(c) && anioDe(f.c);
     return `<div class="fav ${sel.c === f.c && sel.e === f.e ? "activo" : ""}">
       <button type="button" class="ir" data-fav="${i}">${logo(g && escudosDe(g)[f.e], f.e)}
-        <span><b>${esc(f.nombre || f.e)}</b><small>${f.nombre ? esc(f.e) + " · " : ""}${esc(donde)}</small></span></button>
+        <span><b>${esc(f.nombre || f.e)}</b><small>${f.nombre ? esc(f.e) + " · " : ""}${esc([donde, vieja && "temporada " + vieja].filter(Boolean).join(" · ") || "ya no aparece en la federación")}</small></span></button>
       ${fila ? `<span class="pos" title="Puesto en la clasificación: ${fila.pos}º">${medalla(fila) || fila.pos + "º"}</span>` : ""}
       <button type="button" class="icono" data-nombre="${i}" title="Cambiar el nombre" aria-label="Cambiar el nombre de ${esc(f.nombre || f.e)}">✏️</button>
       <button type="button" class="icono" data-quitar="${i}" title="Quitar de mis equipos" aria-label="Quitar ${esc(f.nombre || f.e)} de mis equipos">✕</button>
@@ -460,8 +568,9 @@ $("favs").addEventListener("click", ev => {
   if (!b) return;
   if (b.dataset.cerrar !== undefined) { cerrarPanel(); return; }
   if (b.dataset.fav !== undefined) {
-    const f = favs[b.dataset.fav], c = datos.competiciones.find(x => x.slug === f.c);
-    if (c) elegir(f.c, grupoDe(c, f.g, f.e), f.e);
+    const f = favs[b.dataset.fav];
+    // Si es de otra temporada que la que se está viendo, la dirección se encarga de cargarla.
+    if (!elegir(f.c, f.g, f.e)) { history.pushState(null, "", "#" + new URLSearchParams({ c: f.c, g: f.g, e: f.e })); sincronizar(); }
   } else if (b.dataset.nombre !== undefined) {
     renombrar(favs[b.dataset.nombre]);
   } else if (b.dataset.quitar !== undefined) {
@@ -470,15 +579,19 @@ $("favs").addEventListener("click", ev => {
   }
 });
 
-function elegir(slug, g, e, guardar = true) {
+// fija = quedarse en ese grupo aunque haya una fase más nueva.
+function elegir(slug, g, e, guardar = true, fija = false) {
   const c = datos.competiciones.find(x => x.slug === slug);
-  if (!c || !c.grupos[g]) return false;
+  if (!c) return false;
+  const ultima = grupoDe(c, g, e);
+  if (!fija || !c.grupos[g]) g = ultima;
+  if (!c.grupos[g] || !equiposDe(c.grupos[g]).includes(e)) return false;
   sel = { c: slug, g, e };
   sCat.value = c.categoria; pintarCompeticiones();
   sComp.value = slug; pintarEquipos();
   sEq.value = `${g}|${e}`;
   // Cada equipo abierto es una entrada del historial: el botón Atrás vuelve al anterior o al inicio.
-  const h = "#" + new URLSearchParams({ c: slug, g, e });
+  const h = "#" + new URLSearchParams({ ...(temp && { t: temp }), c: slug, g, e, ...(g !== ultima && { f: 1 }) });
   if (guardar && location.hash !== h) history.pushState(null, "", h);
   cerrarPanel();
   pintar(); pintarFavs();
@@ -505,11 +618,21 @@ function pintar() {
     .sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
   const prox = mios.find(p => p.sl === null && !esDescanso(p) && p.fecha >= hoy);
 
-  let h = `<section class="tarjeta"><div class="resumen">`;
+  const fases = fasesDe(c, yo, sel.g), esUltima = !fases.length || fases[fases.length - 1].i === sel.g;
+  const parada = sinEmpezar(g), cruces = g.fase === "CRUCES";
+  const terminada = !!temp || !esUltima || (g.partidos.length > 0 && g.partidos.every(p => p.sl !== null || esDescanso(p)));
+  const fin = cruces ? llegoHasta(g, yo) : "";
+  let h = "";
+  if (fases.length > 1) {
+    h += `<div class="fases" role="group" aria-label="Fase de la temporada">${fases.map(f => `<button type="button" data-fase="${f.i}" aria-pressed="${f.i === sel.g}">
+      ${esc(f.nombre)}<small>${esc(resumenFase(c.grupos[f.i], yo))}</small></button>`).join("")}</div>`;
+  }
+  h += `<section class="tarjeta"><div class="resumen">`;
   const podio = fila && fila.pj > 0 ? ["", "oro", "plata", "bronce"][fila.pos] || "" : "";
-  cont.classList.toggle("lider", podio === "oro");
-  if (fila) h += `<div class="puesto ${podio}"><b>${fila.pos}º</b><span>de ${g.clasificacion.length}</span></div>`;
-  const logros = [podio === "oro" ? "🏆 Va primero" : "", invicto(fila) ? "🛡️ Invicto" : ""].filter(Boolean);
+  cont.classList.toggle("lider", podio === "oro" || fin === "Campeón");
+  if (fila && !parada) h += `<div class="puesto ${podio}"><b>${fila.pos}º</b><span>de ${g.clasificacion.length}</span></div>`;
+  const logros = [podio === "oro" ? (terminada ? "🏆 Quedó primero" : "🏆 Va primero") : "", invicto(fila) ? "🛡️ Invicto" : "",
+    fin ? ({ "Campeón": "🏆 ", "Subcampeón": "🥈 ", "3er puesto": "🥉 " }[fin] || "") + fin : "", parada && !terminada ? "Aún no ha empezado" : ""].filter(Boolean);
   h += `<div><h3>${logo(esc_[yo], yo, true)}<span>${esc(fav && fav.nombre || yo)}</span></h3><p>${fav && fav.nombre ? esc(yo) + "<br>" : ""}${esc(nombreComp(c))}<br>${esc(nombreGrupo(g, c))}${c.temporada ? " · temporada " + esc(c.temporada) : ""}</p>
     ${logros.length ? `<div class="logros">${logros.map(x => `<span class="logro">${x}</span>`).join("")}</div>` : ""}
     ${fav ? `<button type="button" class="renombrar" data-renombrar>${fav.nombre ? "Cambiar el nombre" : "Ponerle un nombre"}</button>` : ""}</div>
@@ -528,10 +651,10 @@ function pintar() {
     h += `<div class="proximo"><h2>Próximo partido</h2>
       <span class="cuando">${esc(cuando)} · ${esc(horaTxt(prox.hora))}</span>
       <strong class="nombre">${logo(esc_[rival], rival)}<span>${casa ? "En casa contra" : "Fuera, contra"} ${esc(rival)}</span></strong>${mapa(prox.campo)}</div>`;
-  } else if (mios.length) {
+  } else if (mios.length && !terminada) {
     h += `<div class="proximo"><h2>Próximo partido</h2><span>No hay más partidos programados.</span></div>`;
   }
-  if (mios.some(p => p.fecha && !esDescanso(p))) {
+  if (!temp && mios.some(p => p.fecha && !esDescanso(p))) {
     h += `<div class="fila-ics"><button type="button" class="descargar" data-ics>📅 Añadir sus partidos al calendario</button>
       <button type="button" class="descargar engranaje" data-ics-opc title="Opciones del calendario" aria-label="Opciones del calendario">⚙️</button></div>`;
   }
@@ -543,7 +666,7 @@ function pintar() {
       <th title="Sets a favor y en contra">Sets</th><th class="extra" title="Puntos de juego a favor y en contra">Tantos</th><th title="Puntos">Pts</th></tr></thead><tbody>`;
     for (const r of g.clasificacion) {
       const m = medalla(r);
-      h += `<tr data-eq="${esc(r.equipo)}" class="${r.equipo === yo ? "mio" : ""}">${m ? `<td class="medalla" title="${r.pos}º">${m}</td>` : `<td>${r.pos}</td>`}
+      h += `<tr data-eq="${esc(r.equipo)}" class="${r.equipo === yo ? "mio" : ""}">${m ? `<td class="medalla" title="${r.pos}º">${m}</td>` : `<td>${parada ? "–" : r.pos}</td>`}
         <td class="eq"><div>${logo(r.escudo, r.equipo)}<span>${esc(r.equipo)}${invicto(r) ? `<span class="invicto" title="Aún no ha perdido ningún partido">🛡️ invicto</span>` : ""}</span></div></td>
         <td>${r.pj}</td><td>${r.pg3 + r.pg2}</td><td>${r.pp1 + r.pp0}</td><td>${r.sf}-${r.sc}</td><td class="extra">${r.pf}-${r.pc}</td><td class="pts">${r.pts}</td></tr>`;
     }
@@ -560,9 +683,10 @@ function pintar() {
       if (!jornadas.has(p.jor)) jornadas.set(p.jor, []);
       jornadas.get(p.jor).push(p);
     }
-    const claves = [...jornadas.keys()].sort((a, b) => (parseInt(a) || 0) - (parseInt(b) || 0));
+    const claves = [...jornadas.keys()].sort((a, b) => (parseInt(a) || 0) - (parseInt(b) || 0) || ORDEN_RONDA.indexOf(a) - ORDEN_RONDA.indexOf(b));
+    if (cruces) claves.sort((a, b) => ORDEN_RONDA.indexOf(a) - ORDEN_RONDA.indexOf(b));
     for (const j of claves) {
-      if (j) h += `<div class="jornada">Jornada ${esc(j)}</div>`;
+      if (etiquetaJor(j)) h += `<div class="jornada">${esc(etiquetaJor(j).replace(/^J(?=\d)/, "Jornada "))}</div>`;
       h += jornadas.get(j).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora)).map(p => partidoGrupo(p, yo, hoy)).join("");
     }
   } else {
@@ -578,7 +702,7 @@ function celdaFecha(p) {
 
 function partidoMio(p, yo, hoy) {
   const casa = p.local === yo, rival = casa ? p.visit : p.local;
-  const jor = p.jor ? `<span class="chip">J${esc(p.jor)}</span>` : "";
+  const jor = etiquetaJor(p.jor) ? `<span class="chip">${esc(etiquetaJor(p.jor))}</span>` : "";
   if (esDescanso(p)) {
     return `<div class="partido">${celdaFecha(p)}<div class="quien">${jor}Descansa</div><span></span></div>`;
   }
@@ -695,10 +819,11 @@ let clubes = [];
 function prepararClubes() {
   const filas = [];
   for (const c of datos.competiciones) c.grupos.forEach((g, i) => {
-    for (const e of equiposDe(g)) filas.push({ c, g, i, e, escudo: escudosDe(g)[e], casa: casaDe(g, e) });
+    // Cada equipo sale una vez: en su última fase.
+    for (const e of equiposDe(g)) if (grupoDe(c, i, e) === i) filas.push({ c, g, i, e, escudo: escudosDe(g)[e], casa: casaDe(g, e) });
   });
-  clubes = agruparClubes(filas);
-  for (const k of clubes) {
+  const lista = agruparClubes(filas);
+  for (const k of lista) {
     k.equipos.sort((a, b) => ORDEN_CAT.indexOf(a.c.categoria) - ORDEN_CAT.indexOf(b.c.categoria) || a.e.localeCompare(b.e, "es"));
     for (const f of k.equipos) {
       // El sitio donde juega solo sirve de pista si es un colegio: los pabellones los comparten varios clubes.
@@ -708,7 +833,7 @@ function prepararClubes() {
       f.mas = trozos(`${f.c.categoria} ${nombreComp(f.c)} ${f.g.grupo} ${f.c.genero || ""}`);
     }
   }
-  $("n-clubes").textContent = clubes.length;
+  return lista;
 }
 
 const filaEquipo = f => `<li><button type="button" data-c="${esc(f.c.slug)}" data-g="${f.i}" data-e="${esc(f.e)}">
@@ -747,8 +872,8 @@ function buscar() {
     if (equipos.length) { out.push({ k, equipos, mejor }); tope = Math.max(tope, mejor); }
   }
   // Solo los que más palabras aciertan; si empatan, primero los que llevan la palabra en el nombre del club.
-  const buenos = out.filter(x => x.mejor > tope - .35);
-  const enClub = x => empieza(trozos(x.k.nombre), palabras[0]) ? 0 : 1;
+  const buenos = out.filter(x => x.mejor > tope - .05);
+  const enClub = x => { const t = trozos(x.k.nombre); return t[0].startsWith(palabras[0]) ? 0 : empieza(t, palabras[0]) ? 1 : 2; };
   buenos.sort((a, b) => b.mejor - a.mejor || enClub(a) - enClub(b));
   res.innerHTML = buenos.length ? buenos.map(x => filaClub(x.k, x.equipos, buenos.length < 3)).join("")
     : `<li class="aviso">No encuentro ningún colegio o equipo con ese nombre. Prueba con una sola palabra o mira la lista de abajo.</li>`;
@@ -758,7 +883,7 @@ function buscar() {
 //   empieza / contiene: texto que debe tener el nombre.   sin: textos que lo descartan (otro club de nombre parecido).
 //   competicion: opcional, principio del identificador de la competición (p. ej. "jdm-").
 let reglasLogos = [];
-function aplicarLogos(reglas) {
+function aplicarLogos(reglas, d) {
   const n = s => norm(String(s || "")).toUpperCase();
   const logoPara = (c, equipo) => {
     const e = n(equipo);
@@ -772,7 +897,7 @@ function aplicarLogos(reglas) {
     }
     return "";
   };
-  for (const c of datos.competiciones) {
+  for (const c of d.competiciones) {
     for (const g of c.grupos) {
       for (const r of g.clasificacion) r.escudo = logoPara(c, r.equipo) || r.escudo;
       for (const p of g.partidos) { p.el = logoPara(c, p.local) || p.el; p.ev = logoPara(c, p.visit) || p.ev; }
@@ -882,16 +1007,18 @@ function descargarCalendario() {
     "BEGIN:STANDARD", "TZOFFSETFROM:+0200", "TZOFFSETTO:+0100", "TZNAME:CET", "DTSTART:19701025T030000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "END:STANDARD",
     "END:VTIMEZONE",
   ];
-  for (const p of g.partidos) {
+  // Todas las fases publicadas, para que baste con volver a descargarlo cuando salga la segunda.
+  const partidos = fasesDe(c, yo, sel.g).flatMap(f => c.grupos[f.i].partidos.map(p => ({ ...p, f })));
+  for (const p of partidos) {
     if ((p.local !== yo && p.visit !== yo) || esDescanso(p) || !p.fecha) continue;
     if (!opc.jugados && (p.sl !== null || p.fecha < hoy)) continue;
     const casa = p.local === yo, rival = casa ? p.visit : p.local;
     // Todos los eventos iguales: el título solo dice que hay partido; el rival y lo demás van en la descripción.
     const titulo = (opc.titulo || tituloPorDefecto()) + (opc.rival ? " vs " + rival : "");
-    const desc = [`Contra: ${rival}`, casa ? "En casa" : "Fuera de casa", sinHora(p) ? "Hora por confirmar" : null, titulo_(yo)]
+    const desc = [`Contra: ${rival}`, casa ? "En casa" : "Fuera de casa", p.f.n === 90 ? p.jor : null, sinHora(p) ? "Hora por confirmar" : null, titulo_(yo)]
       .filter(Boolean).join("\n");
     // El identificador es fijo por partido: al volver a importar, el calendario actualiza en vez de duplicar.
-    const uid = [c.slug, yo, p.jor, p.local, p.visit].map(x => norm(String(x)).replace(/[^a-z0-9]+/g, "-")).join("_") + "@voley-cv";
+    const uid = [c.slug, yo, ...(p.f.n > 1 ? ["f" + p.f.n] : []), p.jor, p.local, p.visit].map(x => norm(String(x)).replace(/[^a-z0-9]+/g, "-")).join("_") + "@voley-cv";
     L.push("BEGIN:VEVENT", "UID:" + uid, "DTSTAMP:" + ahora);
     if (sinHora(p)) {
       const sig = new Date(p.fecha + "T12:00:00Z"); sig.setUTCDate(sig.getUTCDate() + 1);
@@ -939,7 +1066,17 @@ function irInicio() {
   pintar(); pintarFavs();
 }
 // La dirección manda: con equipo en el # se abre ese equipo; sin él, el inicio.
-function sincronizar() { if (!leerHash(location.hash)) irInicio(); }
+let turno = 0;
+async function sincronizar() {
+  const mio = ++turno, p = new URLSearchParams(location.hash.replace(/^#/, "")), c = p.get("c");
+  let t = p.get("t") || "";
+  // Enlaces y favoritos de cursos anteriores: si la competición ya no está, se busca en su temporada.
+  if (c && !t && !actual.competiciones.some(x => x.slug === c)) t = anioDe(c);
+  if (t && !temporadas.includes(t)) t = "";
+  try { await usarTemporada(t); } catch (_) { await usarTemporada(""); }
+  if (mio !== turno) return;
+  if (!c || !elegir(c, parseInt(p.get("g")) || 0, p.get("e") || "", false, p.has("f"))) irInicio();
+}
 
 $("b-buscar").addEventListener("click", () => abrirPanel("buscar"));
 $("b-favs").addEventListener("click", () => abrirPanel("favs"));
@@ -947,17 +1084,12 @@ $("velo").addEventListener("click", cerrarPanel);
 $("buscador").addEventListener("click", ev => { if (ev.target.closest("[data-cerrar]")) cerrarPanel(); });
 document.addEventListener("keydown", ev => { if (ev.key === "Escape") cerrarPanel(); });
 
-function leerHash(h) {
-  const p = new URLSearchParams((h || "").replace(/^#/, ""));
-  return p.get("c") ? elegir(p.get("c"), parseInt(p.get("g")) || 0, p.get("e") || "", false) : false;
-}
-
 sCat.addEventListener("change", pintarCompeticiones);
 sComp.addEventListener("change", pintarEquipos);
 sEq.addEventListener("change", () => {
   if (!sEq.value) return;
   const i = sEq.value.indexOf("|");
-  elegir(sComp.value, parseInt(sEq.value.slice(0, i)), sEq.value.slice(i + 1));
+  elegir(sComp.value, parseInt(sEq.value.slice(0, i)), sEq.value.slice(i + 1), true, true);
 });
 $("q").addEventListener("input", buscar);
 for (const id of ["res", "lista-clubes"]) $(id).addEventListener("click", ev => {
@@ -974,29 +1106,47 @@ cont.addEventListener("click", ev => {
   if (ev.target.closest("[data-ics]")) { descargarCalendario(); return; }
   if (ev.target.closest("[data-ics-opc]")) { abrirOpcionesIcs(); return; }
   if (ev.target.closest("[data-renombrar]")) { renombrar(favDe(sel.c, sel.e)); return; }
+  const fase = ev.target.closest("[data-fase]");
+  if (fase) { const y = scrollY; elegir(sel.c, +fase.dataset.fase, sel.e, true, true); window.scrollTo(0, y); return; }
   const b = ev.target.closest("[data-ver]");
   if (b) { verTodo = b.dataset.ver === "1"; pintar(); return; }
   const tr = ev.target.closest("tr[data-eq]");
-  if (tr && tr.dataset.eq !== sel.e) { elegir(sel.c, sel.g, tr.dataset.eq); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  if (tr && tr.dataset.eq !== sel.e) { elegir(sel.c, sel.g, tr.dataset.eq, true, true); window.scrollTo({ top: 0, behavior: "smooth" }); }
 });
+$("b-hist").addEventListener("click", () => {
+  const club = sel.e ? clubActual() : "";
+  $("hist-txt").innerHTML = club ? `Elige un año para ver los equipos de <b>${esc(club)}</b>:` : "Elige un año y busca el colegio o equipo que quieras:";
+  $("hist-anios").innerHTML = [...new Set(["", ...temporadas])].map(t =>
+    `<button type="button" data-temp="${t}" aria-pressed="${t === temp}">${t ? t + (t === estaTemp ? " (terminadas)" : "") : "Actual"}</button>`).join("");
+  $("d-hist").showModal();
+});
+$("d-hist").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-temp]");
+  if (b || ev.target === $("d-hist") || ev.target.closest("[data-cerrar-d]")) $("d-hist").close();
+  if (b && b.dataset.temp !== temp) verTemporada(b.dataset.temp, sel.e ? clubActual() : $("q").value);
+});
+$("volver-actual").addEventListener("click", () => verTemporada("", sel.e ? clubActual() : ""));
 window.addEventListener("hashchange", sincronizar);
 window.addEventListener("popstate", sincronizar);
 
 const pedirJSON = url => fetch(url, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 // Si logos.json falta o está mal escrito, la página sigue funcionando sin logos propios.
 const logosPropios = pedirJSON("logos/logos.json").catch(() => []);
-pedirJSON("data/data.json")
-  .then(d => logosPropios.then(reglas => { datos = d; if (Array.isArray(reglas)) aplicarLogos(reglasLogos = reglas); prepararClubes(); return d; }))
-  .then(d => {
-    datos = d;
+const indice = pedirJSON("data/temporadas/indice.json").catch(() => []);
+Promise.all([pedirJSON("data/data.json"), logosPropios, indice])
+  .then(async ([d, reglas, anios]) => {
+    if (Array.isArray(reglas)) aplicarLogos(reglasLogos = reglas, d);
+    actual = d;
+    estaTemp = d.competiciones.map(c => c.temporada).sort().pop() || "";
+    temporadas = anios;
+    $("b-hist").hidden = !temporadas.length;
     const f = new Date(d.actualizado);
     $("act").textContent = "Datos del " + f.toLocaleDateString("es-ES", { day: "numeric", month: "short" }) +
       ", " + f.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-    pintarCategorias(); pintarFavs();
+    await sincronizar();
     // ?q=texto abre la página con esa búsqueda ya hecha.
     const q = new URLSearchParams(location.search).get("q");
-    if (q) { $("q").value = q; buscar(); pintar(); return; }
-    sincronizar();
+    if (q && !sel.e) { $("q").value = q; buscar(); }
   })
   .catch(() => { cont.innerHTML = `<p class="aviso">No se han podido cargar los datos. Prueba a recargar la página.</p>`; });
 </script>

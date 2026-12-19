@@ -56,7 +56,16 @@ span.logo.xl { font-size: 1rem; }
 .resultados .fila { display: flex; align-items: center; }
 .resultados .fila > div { min-width: 0; }
 .nombre { display: flex; align-items: center; margin: 3px 0 2px; }
-.resultados { list-style: none; margin: 6px 0 0; padding: 0; max-height: 300px; overflow: auto; }
+.resultados { list-style: none; margin: 6px 0 0; padding: 0; max-height: 60vh; overflow: auto; }
+.resultados ul { list-style: none; margin: 0 0 8px; padding: 0 0 0 14px; }
+.resultados > li { border-top: 1px solid var(--borde); }
+.club { margin: 0; }
+.club > summary { color: var(--texto); font-size: 1rem; padding: 10px 4px; display: flex; align-items: center; list-style: none; }
+.club > summary::-webkit-details-marker { display: none; }
+.club > summary .fila { flex: 1; min-width: 0; }
+.club > summary::after { content: "›"; color: var(--suave); font-size: 1.3rem; line-height: 1; padding: 0 8px; }
+.club[open] > summary::after { transform: rotate(90deg); }
+.club > summary:hover { background: var(--acento-suave); }
 .resultados button { display: block; width: 100%; text-align: left; font: inherit; color: var(--texto); background: none;
   border: 0; border-top: 1px solid var(--borde); padding: 10px 4px; cursor: pointer; }
 .resultados button:hover { background: var(--acento-suave); }
@@ -209,9 +218,13 @@ dialog li { margin-bottom: 8px; }
     <button type="button" class="icono cerrar" data-cerrar aria-label="Cerrar">✕</button>
     <div class="buscar">
       <label for="q" class="grande">¿Qué equipo buscas?</label>
-      <input type="search" id="q" placeholder="Escribe el nombre del club o colegio: Jesuitas, Paterna…" autocomplete="off">
+      <input type="search" id="q" placeholder="Colegio, club o equipo: Jesuitas, Pío XII…" autocomplete="off">
       <ul class="resultados" id="res"></ul>
     </div>
+    <details id="porclub">
+      <summary>Ver la lista de colegios y clubes (<span id="n-clubes">…</span>)</summary>
+      <ul class="resultados" id="lista-clubes"></ul>
+    </details>
     <details id="porlista">
       <summary>No sé el nombre: elegir por edad y competición</summary>
       <div class="campos">
@@ -341,8 +354,10 @@ function escudosDe(g) {
 const nombreComp = c => titulo(c.nombre.replace(/^JDM\b/, "Juegos Municipales").replace(/\bVAL\b/, "Valencia"));
 // Años de nacimiento de cada categoría, según el año en que empieza la temporada.
 const EDADES = { "Alevín": [11, 10], "Infantil": [13, 12], "Cadete": [15, 14], "Juvenil": [17, 16], "Junior": [20, 18] };
-function annos(cat) {
+function annos(cat, slug) {
   const ini = Math.max(...datos.competiciones.map(c => parseInt(c.temporada) || 0));
+  // En los Juegos Municipales, juvenil abarca tres años.
+  if (cat === "Juvenil" && /^jdm-/.test(slug || "") && ini) return ` (${ini - 18}-${ini - 16})`;
   return EDADES[cat] && ini ? ` (${ini - EDADES[cat][0]}-${ini - EDADES[cat][1]})` : "";
 }
 const mapa = campo => campo ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(campo)}" target="_blank" rel="noopener">📍 ${esc(campo)}</a>` : "";
@@ -601,35 +616,148 @@ function casaDe(g, e) {
   return mejor;
 }
 
-function buscar() {
-  // Por palabras sueltas: "san jose jesuitas cadete" encuentra "JESUITAS CADETE AZUL".
-  const palabras = norm($("q").value).split(/[^a-z0-9]+/)
-    .filter(w => w.length >= 3 && !/^(san|sant|santa|escuelas?|colegio|club|voley|voleibol|equipo|del|los|las)$/.test(w));
-  const res = $("res");
-  if (!palabras.length) { res.innerHTML = ""; return; }
-  const out = [];
-  for (const c of datos.competiciones) {
-    c.grupos.forEach((g, i) => {
-      for (const e of equiposDe(g)) {
-        // Se busca en el nombre (cuenta doble) y, para afinar, en categoría, grupo y pabellón de casa.
-        const ne = norm(e), extra = norm(c.categoria + " " + c.nombre + " " + g.grupo + " " + casaDe(g, e));
-        if (!palabras.some(w => ne.includes(w))) continue;
-        const n = palabras.reduce((s, w) => s + (ne.includes(w) ? 2 : extra.includes(w) ? 1 : 0), 0);
-        out.push({ c, g, i, e, n });
-      }
-    });
+// Agrupa los equipos por club o colegio. La federación no da el club, así que se deduce:
+// mismo escudo = mismo club (aunque el equipo lleve nombre de patrocinador) y, si no hay escudo,
+// por el nombre y el sitio donde juega en casa.
+const GENERICAS = /^(cv|cvp|cd|ce|c|v|vb|club|voleibol|voley|volei|vole|volley|colegio|col|de|del|la|el|los|las|l|d|y|sd|ped|sub\d+|\d\dm?|alevin|ale|infantil|inf|cadete|cad|juvenil|juv|junior|senior|retirado|azul|blau|blanco|blanc|negro|rojo|roig|verde|amarillo|groc|naranja|rosa|fucsia|morado|celeste|magenta|lila|violeta|purpura|[a-h])$/;
+const CIUDADES = /^(valencia|alicante|elche|gandia|castellon)$/;
+// Nombres que no salen bien solos (casi todos sus equipos llevan siglas o patrocinador).
+const NOMBRES_CLUB = { "cvrealdegandia.png": "CV Real de Gandía (CVRDG)", "voleialzira1718.png": "Nou Vòlei Alzira (NVA)", "tovarbeachvoleyclub.png": "Tovar Beach Volley" };
+// Erratas y casos que la regla no acierta: este equipo se agrupa como si se llamara así.
+const COMO = { "CV PICASENT NEGRO": "CV PICASSENT NEGRO", "COLEGIO EL ALMELAR": "COLEGIO EL ARMELAR", "FLS PLATA": "FSL PLATA",
+  "NOU VOLEI ALZIRA": "UP! SCHOOL NVA", "SAFORWIFI CVRDG": "SKLUM CVRDG", "ARENAS DE GANDÍA": "ARENAS HOTEL GANDÍA",
+  "ARENAS PALAU ALAMEDA": "ARENAS HOTEL GANDÍA", "SALESIANOS S RAFAEL ELCHE": "SALESIANOS S RAFAEL", "MAVERICKS ALOHA GUARDAMAR": "MAVERICKS ALOHA" };
+const trozos = s => norm(s).split(/[^a-z0-9]+/).filter(Boolean);
+const sede = s => norm(s).replace(/\(.*/, "").replace(/^(colegio|col\.?)\s/, "colegio ").trim();
+
+function nucleo(nombres) {
+  // Palabras que se repiten en la mayoría de los equipos del club, en su orden: "CV ALTAMIRA VLC".
+  const veces = new Map();
+  for (const n of nombres) new Set(trozos(n).filter(w => !GENERICAS.test(w))).forEach(w => veces.set(w, (veces.get(w) || 0) + 1));
+  const comunes = [...veces].filter(([, v]) => v > nombres.length / 2).map(([w]) => w);
+  const corto = [...nombres].sort((a, b) => a.length - b.length)[0];
+  return comunes.length ? comunes : trozos(corto);
+}
+
+function agruparClubes(filas) {
+  const grupos = new Map();
+  const meter = (clave, f) => { if (!grupos.has(clave)) grupos.set(clave, []); grupos.get(clave).push(f); };
+  const sueltos = [];
+  // Un nombre con escudo en una liga y sin él en otra es el mismo equipo.
+  const escudoDe = {};
+  filas.forEach(f => { if (f.escudo && f.escudo !== "noescudo.png") escudoDe[f.e] = f.escudo; });
+  filas.forEach(f => { const k = escudoDe[f.e] || escudoDe[COMO[f.e]]; k ? meter(k, f) : sueltos.push(f); });
+  const conEscudo = [...grupos].map(([clave, fs]) => ({ clave, n: nucleo([...new Set(fs.map(f => f.e))]) }))
+    .filter(x => !x.clave.startsWith("local:")).sort((a, b) => b.n.length - a.n.length);
+  const otros = [];   // clubes sin escudo: {clave, primera, raices, sedes}
+  sueltos.sort((a, b) => a.e.length - b.e.length);
+  for (const f of sueltos) {
+    const t = trozos(COMO[f.e] || f.e), utiles = t.filter(w => !GENERICAS.test(w)), raiz = utiles.length ? utiles : t, s = sede(f.casa);
+    const caben = conEscudo.filter(x => x.n.every(w => t.includes(w)));
+    // Un instituto solo se une a un club si se llama igual ("IES CID CAMPEADOR"), no por parecerse.
+    const c = /^(ies|ceip)$/.test(t[0]) ? caben.find(x => t.slice(1).every(w => x.n.includes(w)))
+      : caben.find(x => x.n[0] === raiz[0]) || caben.find(x => !x.n.every(w => CIUDADES.test(w)));
+    if (c) { meter(c.clave, f); continue; }
+    let o = otros.find(x => x.primera === raiz[0] && (s && x.sedes.has(s) || x.raices.some(r => r.every((w, i) => raiz[i] === w))));
+    if (!o) otros.push(o = { clave: "nombre:" + f.e, primera: raiz[0], raices: [], sedes: new Set() });
+    o.raices.push(raiz); if (s) o.sedes.add(s);
+    meter(o.clave, f);
   }
-  out.sort((a, b) => b.n - a.n || ORDEN_CAT.indexOf(a.c.categoria) - ORDEN_CAT.indexOf(b.c.categoria) || a.e.localeCompare(b.e, "es"));
-  res.innerHTML = out.length
-    ? out.slice(0, 40).map(r => `<li><button type="button" data-c="${esc(r.c.slug)}" data-g="${r.i}" data-e="${esc(r.e)}">
-        <span class="fila">${logo(escudosDe(r.g)[r.e], r.e)}<div>${esc(r.e)}
-        <small>${esc(r.c.categoria + annos(r.c.categoria))} · ${esc(nombreComp(r.c))} · ${esc(nombreGrupo(r.g, r.c))}</small></div></span></button></li>`).join("")
-    : `<li class="aviso">No encuentro ningún equipo con ese nombre. Prueba con una sola palabra.</li>`;
+  return [...grupos].map(([clave, equipos]) => ({ nombre: nombreClub(clave, equipos), equipos, escudo: clave.startsWith("nombre:") ? "" : clave }))
+    .sort((a, b) => sinPrefijo(a.nombre).localeCompare(sinPrefijo(b.nombre), "es"));
+}
+
+const sinPrefijo = s => s.replace(/^(CV|CD|CE|CVP|C\.E\.|Club|Colegio|Voleibol|Voley) (El |La )?/, "");
+const tituloClub = s => titulo(s.replace(/(\p{L})[,?](?=\p{L})/gu, "$1'")).replace(/'(\p{L})/gu, (m, a) => "'" + a.toUpperCase())
+  .replace(/(?<=\S )(De|Del|La|Els?|Los|Las|I|Y)(?= )/g, w => w.toLowerCase())
+  .replace(/(?<![\p{L}'])(Cvp?|Cvv|Cd|Cdsc|Ce|C\.e\.|Ies|Ceip|Eemm|Dsv|Fsl|Apvs|Upv|Vlc|Sd|Ube|Vao|Acdsab|Shd|Frv|Xii|Ped)(?!\p{L})/gu, w => w.toUpperCase());
+
+function nombreClub(clave, equipos) {
+  const regla = reglasLogos.find(r => PROPIO + r.logo === clave);
+  if (regla && regla.club) return regla.club;
+  if (NOMBRES_CLUB[clave]) return NOMBRES_CLUB[clave];
+  const nombres = [...new Set(equipos.map(f => f.e.replace(/\s*\(RETIRADO\)/i, "")))];
+  if (nombres.length === 1) return tituloClub(nombres[0]);
+  // Del nombre que mejor contiene las palabras comunes, el trozo que va de la primera a la última.
+  const n = nucleo(nombres);
+  const mejor = nombres.filter(x => n.every(w => trozos(x).includes(w))).sort((a, b) => a.length - b.length)[0] || nombres[0];
+  const p = mejor.split(/\s+/), sirve = w => trozos(w).some(x => n.includes(x));
+  let i = p.findIndex(sirve), j = p.length - 1;
+  while (j > i && !sirve(p[j])) j--;
+  if (/^(volley|voley|voleibol)$/i.test(p[j + 1])) j++;
+  if (i < 0) return tituloClub(mejor);
+  while (i > 0 && /^(cv|cd|ce|c\.?e\.?|club|voleibol|voley|colegio|ies|el|la|los|las|nou)$/i.test(p[i - 1])) i--;
+  return tituloClub(p.slice(i, j + 1).join(" "));
+}
+
+// Lista de clubes ya agrupados; se calcula una vez, al cargar los datos.
+let clubes = [];
+function prepararClubes() {
+  const filas = [];
+  for (const c of datos.competiciones) c.grupos.forEach((g, i) => {
+    for (const e of equiposDe(g)) filas.push({ c, g, i, e, escudo: escudosDe(g)[e], casa: casaDe(g, e) });
+  });
+  clubes = agruparClubes(filas);
+  for (const k of clubes) {
+    k.equipos.sort((a, b) => ORDEN_CAT.indexOf(a.c.categoria) - ORDEN_CAT.indexOf(b.c.categoria) || a.e.localeCompare(b.e, "es"));
+    for (const f of k.equipos) {
+      // El sitio donde juega solo sirve de pista si es un colegio: los pabellones los comparten varios clubes.
+      const cole = /^(colegio|ies|ceip|escuelas?|salesianos)\b/.test(sede(f.casa)) ? sede(f.casa) : "";
+      f.nom = trozos(k.nombre + " " + f.e);
+      f.cole = trozos(cole);
+      f.mas = trozos(`${f.c.categoria} ${nombreComp(f.c)} ${f.g.grupo} ${f.c.genero || ""}`);
+    }
+  }
+  $("n-clubes").textContent = clubes.length;
+}
+
+const filaEquipo = f => `<li><button type="button" data-c="${esc(f.c.slug)}" data-g="${f.i}" data-e="${esc(f.e)}">
+  <span class="fila">${logo(escudosDe(f.g)[f.e], f.e)}<div>${esc(f.e)}
+  <small>${esc(f.c.categoria + annos(f.c.categoria, f.c.slug))} · ${esc(nombreComp(f.c))} · ${esc(nombreGrupo(f.g, f.c))}</small></div></span></button></li>`;
+
+function filaClub(k, equipos, abierto) {
+  const total = k.equipos.length, n = equipos.length;
+  const cats = [...new Set(equipos.map(f => f.c.categoria))].join(", ");
+  return `<li><details class="club"${abierto ? " open" : ""}><summary><span class="fila">${logo(k.escudo, k.nombre)}<div><b>${esc(k.nombre)}</b>
+    <small>${n < total ? n + " de " : ""}${total} ${total === 1 ? "equipo" : "equipos"} · ${esc(cats)}</small></div></span></summary>
+    <ul>${equipos.map(filaEquipo).join("")}</ul></details></li>`;
+}
+
+function buscar() {
+  // Según se escribe salen los clubes que encajan, cada uno con sus equipos. Vale empezar una palabra
+  // ("jes") y afinar con la edad: "jesuitas cadete", "san jose infantil"…
+  const res = $("res");
+  let palabras = trozos($("q").value).filter(w => !/^(de|del|la|el|los|las|y)$/.test(w)).map(w => w === "12" ? "xii" : w);
+  if (!palabras.some(w => w.length > 1)) { res.innerHTML = ""; return; }
+  const empieza = (lista, w) => lista.some(x => x.startsWith(w));
+  const out = [];
+  let tope = 0;
+  for (const k of clubes) {
+    let mejor = 0, equipos = [];
+    for (const f of k.equipos) {
+      let n = 0, propio = false;
+      for (const w of palabras) {
+        const enNombre = empieza(f.nom, w) ? 1 : empieza(f.cole, w) ? .9 : 0;
+        if (enNombre && w.length > 1) propio = true;
+        n += enNombre || (empieza(f.mas, w) ? .8 : 0);
+      }
+      if (!propio) continue;
+      if (n > mejor + .001) { mejor = n; equipos = [f]; } else if (Math.abs(n - mejor) <= .001) equipos.push(f);
+    }
+    if (equipos.length) { out.push({ k, equipos, mejor }); tope = Math.max(tope, mejor); }
+  }
+  // Solo los que más palabras aciertan; si empatan, primero los que llevan la palabra en el nombre del club.
+  const buenos = out.filter(x => x.mejor > tope - .35);
+  const enClub = x => empieza(trozos(x.k.nombre), palabras[0]) ? 0 : 1;
+  buenos.sort((a, b) => b.mejor - a.mejor || enClub(a) - enClub(b));
+  res.innerHTML = buenos.length ? buenos.map(x => filaClub(x.k, x.equipos, buenos.length < 3)).join("")
+    : `<li class="aviso">No encuentro ningún colegio o equipo con ese nombre. Prueba con una sola palabra o mira la lista de abajo.</li>`;
 }
 
 // Aplica las reglas de logos/logos.json: cada regla da un logo a los equipos cuyo nombre encaja.
 //   empieza / contiene: texto que debe tener el nombre.   sin: textos que lo descartan (otro club de nombre parecido).
 //   competicion: opcional, principio del identificador de la competición (p. ej. "jdm-").
+let reglasLogos = [];
 function aplicarLogos(reglas) {
   const n = s => norm(String(s || "")).toUpperCase();
   const logoPara = (c, equipo) => {
@@ -832,11 +960,14 @@ sEq.addEventListener("change", () => {
   elegir(sComp.value, parseInt(sEq.value.slice(0, i)), sEq.value.slice(i + 1));
 });
 $("q").addEventListener("input", buscar);
-$("res").addEventListener("click", ev => {
-  const b = ev.target.closest("button");
+for (const id of ["res", "lista-clubes"]) $(id).addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-c]");
   if (!b) return;
   elegir(b.dataset.c, parseInt(b.dataset.g), b.dataset.e);
-  $("q").value = ""; $("res").innerHTML = "";
+  $("q").value = ""; $("res").innerHTML = ""; $("porclub").open = false;
+});
+$("porclub").addEventListener("toggle", () => {
+  if ($("porclub").open && !$("lista-clubes").innerHTML) $("lista-clubes").innerHTML = clubes.map(k => filaClub(k, k.equipos, false)).join("");
 });
 cont.addEventListener("click", ev => {
   if (ev.target.closest("[data-estrella]")) { alternarFav(); return; }
@@ -855,7 +986,7 @@ const pedirJSON = url => fetch(url, { cache: "no-cache" }).then(r => { if (!r.ok
 // Si logos.json falta o está mal escrito, la página sigue funcionando sin logos propios.
 const logosPropios = pedirJSON("logos/logos.json").catch(() => []);
 pedirJSON("data/data.json")
-  .then(d => logosPropios.then(reglas => { datos = d; if (Array.isArray(reglas)) aplicarLogos(reglas); return d; }))
+  .then(d => logosPropios.then(reglas => { datos = d; if (Array.isArray(reglas)) aplicarLogos(reglasLogos = reglas); prepararClubes(); return d; }))
   .then(d => {
     datos = d;
     const f = new Date(d.actualizado);

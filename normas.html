@@ -65,7 +65,7 @@ footer { color: var(--suave); font-size: .78rem; text-align: center; margin-top:
 <main>
   <a class="volver" id="volver" href="./">← Volver</a>
   <h1>📖 Normas del vóley</h1>
-  <p class="entrada">Lo importante, explicado fácil. Temporada 2026-2027.</p>
+  <p class="entrada">Lo importante, explicado fácil.</p>
 
   <nav class="indice" aria-label="Ir a">
     <a href="#red">Red</a><a href="#balon">Balón</a><a href="#campo">Campo</a><a href="#puntos">Puntos</a>
@@ -80,14 +80,14 @@ footer { color: var(--suave); font-size: .78rem; text-align: center; margin-top:
       <tbody>
         <tr data-cat="benjamin"><th scope="row">Benjamín</th><td colspan="3">2,00 m</td></tr>
         <tr data-cat="alevin"><th scope="row">Alevín</th><td colspan="3">2,10 m</td></tr>
-        <tr data-cat="infantil"><th scope="row">Infantil</th><td>2,10 m</td><td>2,24 m</td><td class="nd">sin fijar</td></tr>
-        <tr data-cat="cadete"><th scope="row">Cadete</th><td>2,24 m</td><td>2,37 m</td><td class="nd">sin fijar</td></tr>
-        <tr data-cat="juvenil"><th scope="row">Juvenil</th><td>2,24 m</td><td>2,43 m</td><td class="nd">sin fijar</td></tr>
-        <tr data-cat="senior junior"><th scope="row">Adultos</th><td>2,24 m</td><td>2,43 m</td><td class="nd">sin fijar</td></tr>
+        <tr data-cat="infantil"><th scope="row">Infantil</th><td>2,10 m</td><td>2,24 m</td><td>2,24 m*</td></tr>
+        <tr data-cat="cadete"><th scope="row">Cadete</th><td>2,24 m</td><td>2,37 m</td><td>2,37 m*</td></tr>
+        <tr data-cat="juvenil"><th scope="row">Juvenil</th><td>2,24 m</td><td>2,43 m</td><td>2,43 m*</td></tr>
+        <tr data-cat="senior junior"><th scope="row">Adultos</th><td>2,24 m</td><td>2,43 m</td><td class="nd">—</td></tr>
       </tbody>
     </table>
-    <p class="ojo"><b>¿Y si el equipo es mixto?</b> Las bases permiten equipos mixtos, pero solo dan la altura de chicas y la de chicos.
-      No dicen cuál toca en un partido mixto: pregúntaselo al entrenador o al árbitro.</p>
+    <p class="ojo"><b>* Si juegan chicos, la red sube.</b> Se ha visto en partidos mixtos, y la altura que encaja es la de chicos.
+      Las bases no lo ponen por escrito: solo dan la de chicas y la de chicos. En caso de duda, decide el árbitro.</p>
     <p class="nota">De benjamín a juvenil son las alturas de los Juegos Deportivos Municipales de València; las de adultos, las del reglamento general.
       En las ligas federadas de infantil y cadete pueden cambiar. Si se juntan varias edades en una misma liga, se pone la red de la más alta.
       Se mide en el centro del campo.</p>
@@ -233,15 +233,15 @@ footer { color: var(--suave); font-size: .78rem; text-align: center; margin-top:
 
   <section id="edades">
     <h2>Edades y equipos</h2>
-    <p>Años de nacimiento en los Juegos Municipales de València, temporada 2026-2027:</p>
+    <p>Años de nacimiento en los Juegos Municipales de València, temporada <span id="temporada">2026-2027</span>:</p>
     <table>
       <thead><tr><th scope="col">Categoría</th><th scope="col">Nacidos en</th></tr></thead>
       <tbody>
-        <tr data-cat="benjamin"><th scope="row">Benjamín</th><td>2017 y 2018</td></tr>
-        <tr data-cat="alevin"><th scope="row">Alevín</th><td>2015 y 2016</td></tr>
-        <tr data-cat="infantil"><th scope="row">Infantil</th><td>2013 y 2014</td></tr>
-        <tr data-cat="cadete"><th scope="row">Cadete</th><td>2011 y 2012</td></tr>
-        <tr data-cat="juvenil"><th scope="row">Juvenil</th><td>2008, 2009 y 2010</td></tr>
+        <tr data-cat="benjamin"><th scope="row">Benjamín</th><td data-menos="9 8">2017 y 2018</td></tr>
+        <tr data-cat="alevin"><th scope="row">Alevín</th><td data-menos="11 10">2015 y 2016</td></tr>
+        <tr data-cat="infantil"><th scope="row">Infantil</th><td data-menos="13 12">2013 y 2014</td></tr>
+        <tr data-cat="cadete"><th scope="row">Cadete</th><td data-menos="15 14">2011 y 2012</td></tr>
+        <tr data-cat="juvenil"><th scope="row">Juvenil</th><td data-menos="18 17 16">2008, 2009 y 2010</td></tr>
       </tbody>
     </table>
     <ul>
@@ -253,6 +253,7 @@ footer { color: var(--suave); font-size: .78rem; text-align: center; margin-top:
 
   <section>
     <h2>De dónde sale esto</h2>
+    <p id="caducado" class="ojo" hidden></p>
     <p>Es un resumen no oficial. Ante la duda, mandan estos documentos de la federación y el árbitro:</p>
     <ul class="fuentes">
       <li><a rel="noopener" href="https://fvbcv.com/docs/castellano/Bases-de-Competicion/Bases%20Juegos%20Deportivos%20Val%C3%A8ncia%2026-27.pdf">Bases de los Juegos Deportivos de València 26-27</a> (red, balón y edades)</li>
@@ -266,6 +267,19 @@ footer { color: var(--suave); font-size: .78rem; text-align: center; margin-top:
   <footer>Página no oficial, hecha para entender mejor los partidos.</footer>
 </main>
 <script>
+// Las edades cambian solas cada 1 de septiembre. El resto de normas se revisan a mano: al revisarlas, cambiar REVISADO.
+const REVISADO = 2026;
+const hoy = new Date(), curso = hoy.getFullYear() - (hoy.getMonth() < 8 ? 1 : 0), temp = a => a + "-" + (a + 1);
+document.getElementById("temporada").textContent = temp(curso);
+document.querySelectorAll("[data-menos]").forEach(td => {
+  const a = td.dataset.menos.split(" ").map(n => curso - n);
+  td.textContent = a.slice(0, -1).join(", ") + " y " + a[a.length - 1];
+});
+if (curso > REVISADO) {
+  const p = document.getElementById("caducado");
+  p.hidden = false;
+  p.textContent = `Ojo: las edades ya son las de ${temp(curso)}, pero el resto de normas se revisó en ${temp(REVISADO)} y algo puede haber cambiado.`;
+}
 // ?cat=cadete resalta la fila de esa edad. Volver regresa al equipo que se estaba viendo.
 const cat = (new URLSearchParams(location.search).get("cat") || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 if (cat) document.querySelectorAll("tr[data-cat]").forEach(tr => tr.classList.toggle("mia", tr.dataset.cat.split(" ").includes(cat)));

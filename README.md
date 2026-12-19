@@ -4,8 +4,9 @@ Página sencilla para ver cómo va un equipo de la Federación de Voleibol de la
 Comunidad Valenciana (fvbcv.com): puesto, clasificación del grupo y calendario.
 
 - `index.html` — toda la página (sin dependencias). Lee `data/data.json`.
-- `normas.html` — las normas explicadas (red, balón, faltas…). Hay que revisarla cada
-  temporada con los PDF de https://fvbcv.com/documentos/.
+- `normas.html` — las normas explicadas (red, balón, faltas…). Las edades cambian solas
+  cada septiembre; el resto hay que revisarlo cada temporada con los PDF de
+  https://fvbcv.com/documentos/ y subir el año de `REVISADO`.
 - `scraper/scrape.py` — descarga los datos de fvbcv.com y genera `data/data.json`.
   Una petición por competición (vista "calendario" de la federación).
 - `.github/workflows/actualizar.yml` — ejecuta el extractor cada media hora durante el día y
